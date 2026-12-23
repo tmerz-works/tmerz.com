@@ -4,7 +4,7 @@ import { dist } from "../generator/geometry";
 import { camera, worldToScreen } from "../input/camera";
 
 const DRAG_HANDLE = `
-  <div class="drag-handle">
+  <div class="drag-handle" aria-hidden="true">
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
       <path d="M12 2L12 22M12 2L9 5M12 2L15 5M12 22L9 19M12 22L15 19M2 12L22 12M2 12L5 9M2 12L5 15M22 12L19 9M22 12L19 15" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
     </svg>
@@ -12,14 +12,16 @@ const DRAG_HANDLE = `
 
 /** Creates a link marker at a world position. */
 export function createLinkMarker(link: SocialLink, pos: Point): HTMLElement {
+  const external = !link.url.startsWith("mailto:");
+  const label = external ? `${link.name} (opens in a new tab)` : link.name;
   const el = document.createElement("div");
   el.className = "marker";
   el.dataset.worldX = pos.x.toString();
   el.dataset.worldY = pos.y.toString();
   el.innerHTML = `
     ${DRAG_HANDLE}
-    <div class="tooltip">${link.name}</div>
-    <a href="${link.url}" target="_blank" rel="noopener" aria-label="${link.name}">
+    <div class="tooltip" aria-hidden="true">${link.name}</div>
+    <a href="${link.url}"${external ? ' target="_blank" rel="noopener"' : ""} aria-label="${label}">
       <div class="pin">
         <div class="pin-icon">${ICONS[link.icon]}</div>
       </div>
