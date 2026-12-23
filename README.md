@@ -8,7 +8,7 @@ My page is live at [https://tmerz.com/](https://tmerz.com/).
 
 Deploy Status: [![Netlify Status](https://api.netlify.com/api/v1/badges/8eaf3811-3293-4750-8f87-a8d5300818ce/deploy-status)](https://app.netlify.com/projects/tmerz/deploys)
 
-The Develop Branch Preview: [https://tobi238.github.io/tmerz.com/](https://tobi238.github.io/tmerz.com/)
+The Develop Branch Preview: [https://tmerz-works.github.io/tmerz.com/](https://tmerz-works.github.io/tmerz.com/)
 
 ## ✨ Features
 
@@ -121,6 +121,12 @@ bun run build
 # Preview the production build
 bun run preview
 ```
+
+## 🔀 Branches & Releases
+
+- `develop` - integration branch. Feature branches are merged here via pull request. Every push deploys the preview to GitHub Pages.
+- `master` - production. Merging `develop` into `master` deploys [tmerz.com](https://tmerz.com/) via Netlify.
+- Each push to `master` is tagged `vYYYY.M.N` (e.g. `v2026.12.0`) and gets a [GitHub release](https://github.com/tmerz-works/tmerz.com/releases) with notes generated from the merged pull requests; these releases are the changelog.
 
 ## 📄 License
 
