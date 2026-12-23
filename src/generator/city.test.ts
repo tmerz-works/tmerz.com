@@ -135,3 +135,51 @@ describe("marker placement", () => {
     });
   }
 });
+
+describe("districts", () => {
+  const desktop = cities.filter(([name]) => name.startsWith("desktop")).map(([, c]) => c);
+
+  test("all three districts appear", () => {
+    const seen = new Set(desktop.flatMap((c) => c.buildings.map((b) => b.district)));
+    expect([...seen].sort()).toEqual(["industrial", "oldtown", "residential"]);
+  });
+
+  test("industrial halls are larger than homes, old-town houses smaller", () => {
+    const area: Record<string, number[]> = {};
+    for (const c of desktop) {
+      for (const b of c.buildings) (area[b.district] ??= []).push(b.w * b.h);
+    }
+    const avg = (k: string) => area[k].reduce((a, b) => a + b, 0) / area[k].length;
+    expect(avg("industrial")).toBeGreaterThan(avg("residential"));
+    expect(avg("residential")).toBeGreaterThan(avg("oldtown"));
+  });
+});
+
+describe.each(cities)("night details: %s", (_name, city) => {
+  test("street lamps stand next to major roads", () => {
+    expect(city.lamps.length).toBeGreaterThan(0);
+    const majors = city.roads.filter((r) => r.type === "major");
+    for (const lamp of city.lamps) {
+      const nearest = Math.min(
+        ...majors.map((r) => {
+          const [a, b] = [r.path[0], r.path[r.path.length - 1]];
+          const len2 = (b.x - a.x) ** 2 + (b.y - a.y) ** 2;
+          const t = Math.max(0, Math.min(1, ((lamp.x - a.x) * (b.x - a.x) + (lamp.y - a.y) * (b.y - a.y)) / len2));
+          return dist(lamp.x, lamp.y, a.x + t * (b.x - a.x), a.y + t * (b.y - a.y));
+        }),
+      );
+      expect(nearest).toBeLessThan(8);
+    }
+  });
+
+  test("lit windows sit inside their building", () => {
+    const lit = city.buildings.filter((b) => b.windows.length);
+    expect(lit.length).toBeGreaterThan(0);
+    for (const b of lit) {
+      for (const w of b.windows) {
+        expect(Math.abs(w.x)).toBeLessThanOrEqual(b.w / 2);
+        expect(Math.abs(w.y)).toBeLessThanOrEqual(b.h / 2);
+      }
+    }
+  });
+});

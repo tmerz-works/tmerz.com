@@ -21,7 +21,7 @@ import {
 } from "./input/camera";
 import { attachKeyboard } from "./input/keyboard";
 import { attachPointerInput } from "./input/pointer";
-import { drawCity, stepCity } from "./render/draw";
+import { CityRenderer, stepCity } from "./render/draw";
 import { createMainCard } from "./ui/card";
 import { isMobile } from "./ui/device";
 import { openHelp, openLinkList } from "./ui/dialogs";
@@ -50,11 +50,13 @@ const markersEl = document.getElementById("markers") as HTMLElement;
   .getFullYear()
   .toString();
 
+const renderer = new CityRenderer(ctx);
+let dpr = 1;
 let city: City;
 let markerPositions: Array<{ x: number; y: number }> = [];
 
 function resize() {
-  const dpr = Math.max(1, Math.floor(window.devicePixelRatio || 1));
+  dpr = Math.max(1, Math.floor(window.devicePixelRatio || 1));
   world.width = Math.floor(window.innerWidth * CFG.mapScale);
   world.height = Math.floor(window.innerHeight * CFG.mapScale);
 
@@ -129,12 +131,18 @@ function recreate() {
 const lastCamera = { x: NaN, y: NaN, zoom: NaN };
 let needsRedraw = true;
 let lastDark = true;
+let lastFrame = 0;
+/** Animation clock; only runs while motion is allowed. */
+let motionTime = 0;
 
 function requestRedraw() {
   needsRedraw = true;
 }
 
 function frame(now: number) {
+  // Cap the step so a tab coming back from the background does not jump.
+  const elapsed = lastFrame ? Math.min(100, now - lastFrame) : 0;
+  lastFrame = now;
   updateFlight(now);
 
   const cameraMoved =
@@ -149,12 +157,16 @@ function frame(now: number) {
   const dark = isDarkMode();
   const animate = !prefersReducedMotion();
   if (animate || cameraMoved || needsRedraw || isFlying() || dark !== lastDark) {
-    if (animate) stepCity(city);
-    drawCity(
-      ctx,
+    if (animate) {
+      motionTime += elapsed;
+      stepCity(city, elapsed);
+    }
+    renderer.render(
       city,
       { ...camera, width: window.innerWidth, height: window.innerHeight },
       dark,
+      motionTime,
+      dpr,
     );
     needsRedraw = false;
     lastDark = dark;

@@ -30,6 +30,17 @@
             content="Tobias Merz - Homepage"
         />
         <link rel="manifest" href="./site.webmanifest" />
+        <script>
+            // Same rule as src/ui/theme.ts, applied before the first paint:
+            // a stored choice wins, otherwise light from 7:00 to 19:00.
+            try {
+                var c = localStorage.getItem("theme-choice");
+                var h = new Date().getHours();
+                if (c ? c === "light" : h >= 7 && h < 19) {
+                    document.documentElement.classList.add("light-mode");
+                }
+            } catch (e) {}
+        </script>
     </head>
     <body>
         <div class="map-layer">
