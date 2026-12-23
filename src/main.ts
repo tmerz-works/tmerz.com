@@ -14,6 +14,8 @@ import {
   camera,
   centerCamera,
   flyToFit,
+  isFlying,
+  panTo,
   updateFlight,
   world,
 } from "./input/camera";
@@ -22,6 +24,7 @@ import { attachPointerInput } from "./input/pointer";
 import { drawCity, stepCity } from "./render/draw";
 import { createMainCard } from "./ui/card";
 import { isMobile } from "./ui/device";
+import { openHelp, openLinkList } from "./ui/dialogs";
 import { onMarkerMouseDown, syncEditMode, toggleEditMode } from "./ui/editMode";
 import {
   createLinkMarker,
@@ -35,6 +38,7 @@ import {
   toggleMode,
   updateToggleLabel,
 } from "./ui/theme";
+import { onReducedMotionChange, prefersReducedMotion } from "./ui/motion";
 
 scheduleAnalytics();
 
@@ -72,6 +76,8 @@ function placeMarkers(seed: number) {
       onRecreate: recreate,
       onToggleMode: toggleMode,
       onToggleEdit: toggleEdit,
+      onShowList: openLinkList,
+      onShowHelp: openHelp,
     }),
   );
 
@@ -113,48 +119,90 @@ function generateAll(seed = randomSeed()) {
 
 function recreate() {
   generateAll();
-  flyToFit(markerPositions);
+  flyToFit(markerPositions, prefersReducedMotion());
+  requestRedraw();
 }
 
 // ====== DRAW LOOP ======
+// With reduced motion nothing moves on its own, so a frame is only drawn
+// when the camera, the city or the theme changed.
 const lastCamera = { x: NaN, y: NaN, zoom: NaN };
+let needsRedraw = true;
+let lastDark = true;
+
+function requestRedraw() {
+  needsRedraw = true;
+}
 
 function frame(now: number) {
   updateFlight(now);
 
-  if (
+  const cameraMoved =
     camera.x !== lastCamera.x ||
     camera.y !== lastCamera.y ||
-    camera.zoom !== lastCamera.zoom
-  ) {
+    camera.zoom !== lastCamera.zoom;
+  if (cameraMoved) {
     Object.assign(lastCamera, camera);
     updateMarkerPositions(markersEl);
   }
 
-  stepCity(city);
-  drawCity(
-    ctx,
-    city,
-    { ...camera, width: window.innerWidth, height: window.innerHeight },
-    isDarkMode(),
-  );
+  const dark = isDarkMode();
+  const animate = !prefersReducedMotion();
+  if (animate || cameraMoved || needsRedraw || isFlying() || dark !== lastDark) {
+    if (animate) stepCity(city);
+    drawCity(
+      ctx,
+      city,
+      { ...camera, width: window.innerWidth, height: window.innerHeight },
+      dark,
+    );
+    needsRedraw = false;
+    lastDark = dark;
+  }
 
   requestAnimationFrame(frame);
 }
 
+/**
+ * Keeps a link marker that receives keyboard focus on screen: pans just far
+ * enough to bring it inside the viewport (centring it would hide it behind
+ * the profile card).
+ */
+function revealFocusedMarker(e: FocusEvent) {
+  const marker = (e.target as HTMLElement).closest<HTMLElement>(".marker:not(.main)");
+  if (!marker) return;
+  const rect = marker.getBoundingClientRect();
+  const margin = 40;
+  const shift = (start: number, end: number, size: number) =>
+    start < margin ? margin - start : end > size - margin ? size - margin - end : 0;
+  const dx = shift(rect.left, rect.right, window.innerWidth);
+  const dy = shift(rect.top, rect.bottom, window.innerHeight);
+  if (dx || dy) panTo(camera.x + dx, camera.y + dy);
+}
+
 // ====== INIT ======
 function init() {
+  document.documentElement.classList.toggle("is-mobile", isMobile);
   initializeTheme();
   resize();
   generateAll();
-  flyToFit(markerPositions);
+  flyToFit(markerPositions, prefersReducedMotion());
   requestAnimationFrame(frame);
 
   window.addEventListener("resize", () => {
     resize();
     generateAll();
+    requestRedraw();
   });
-  attachKeyboard({ recreate, toggleMode, toggleEdit });
+  onReducedMotionChange(requestRedraw);
+  markersEl.addEventListener("focusin", revealFocusedMarker);
+  attachKeyboard({
+    recreate,
+    toggleMode,
+    toggleEdit,
+    showList: openLinkList,
+    showHelp: openHelp,
+  });
   attachPointerInput(canvas);
 }
 

@@ -4,6 +4,8 @@ export interface CardActions {
   onRecreate: () => void;
   onToggleMode: () => void;
   onToggleEdit: () => void;
+  onShowList: () => void;
+  onShowHelp: () => void;
 }
 
 const CARD_HTML = `
@@ -16,29 +18,33 @@ const CARD_HTML = `
           Building fast, reliable web apps and mapping experiences —
           from geospatial analysis to interactive cartography.
         </p>
-        <div class="chips" aria-label="Skills">
-          <span class="chip"><strong>GIS</strong> &amp; Spatial Analysis</span>
-          <span class="chip"><strong>Web Mapping</strong> (Vector/Tile)</span>
-          <span class="chip"><strong>OGC APIs</strong> &amp; Data Engineering</span>
-          <span class="chip"><strong>Web Apps</strong> (Fullstack/UX/UI)</span>
-        </div>
+        <ul class="chips" aria-label="Skills">
+          <li class="chip"><strong>GIS</strong> &amp; Spatial Analysis</li>
+          <li class="chip"><strong>Web Mapping</strong> (Vector/Tile)</li>
+          <li class="chip"><strong>OGC APIs</strong> &amp; Data Engineering</li>
+          <li class="chip"><strong>Web Apps</strong> (Fullstack/UX/UI)</li>
+        </ul>
         <div class="divider"></div>
         <div class="cta">
-          <button class="btn" id="btn-randomize">
+          <button class="btn" id="btn-randomize" aria-keyshortcuts="R">
             <span>Recreate map</span>
-            <span class="kbd">R</span>
+            <span class="kbd" aria-hidden="true">R</span>
           </button>
-          <button class="btn" id="btn-edit-mode" aria-label="Toggle marker edit mode" style="display: none;">
+          <button class="btn" id="btn-edit-mode" aria-pressed="false" aria-keyshortcuts="E" style="display: none;">
             <span id="edit-mode-text">Edit Markers</span>
-            <span class="kbd">E</span>
+            <span class="kbd" aria-hidden="true">E</span>
           </button>
-          <button class="btn" id="mode-toggle" aria-label="Toggle dark/light mode">
+          <button class="btn" id="mode-toggle" aria-keyshortcuts="M">
             <span id="mode-toggle-text">Light Mode</span>
-            <span class="kbd">M</span>
+            <span class="kbd" aria-hidden="true">M</span>
           </button>
         </div>
         <div class="footer-note">
           Tip: Move and zoom around the map to explore different areas and find hidden treasures.
+          <div class="footer-links">
+            <button class="text-link" id="btn-list" type="button" aria-keyshortcuts="L">Show all links as a list</button>
+            <span class="desktop-only">· <button class="text-link" id="btn-help" type="button" aria-keyshortcuts="Shift+/">Keyboard shortcuts <span class="kbd" aria-hidden="true">?</span></button></span>
+          </div>
         </div>
       </div>
     </div>
@@ -58,6 +64,8 @@ export function createMainCard(actions: CardActions): HTMLElement {
     actions.onRecreate();
   });
   main.querySelector("#mode-toggle")!.addEventListener("click", actions.onToggleMode);
+  main.querySelector("#btn-list")!.addEventListener("click", actions.onShowList);
+  main.querySelector("#btn-help")!.addEventListener("click", actions.onShowHelp);
 
   const btnEdit = main.querySelector("#btn-edit-mode") as HTMLButtonElement;
   if (!isMobile) {

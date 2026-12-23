@@ -588,7 +588,9 @@ html.light-mode .glass-panel {
     display: flex;
     flex-wrap: wrap;
     gap: 10px;
-    margin-top: 16px;
+    margin: 16px 0 0;
+    padding: 0;
+    list-style: none;
 }
 
 .chip {
@@ -677,13 +679,38 @@ html.light-mode .btn:hover {
     background: rgba(100, 180, 255, 0.15);
 }
 
-.btn:focus-visible {
-    outline: 2px solid rgba(101, 245, 255, 0.5);
+.btn:focus-visible,
+.link-row:focus-visible {
+    outline: 2px solid var(--aqua);
     outline-offset: 2px;
 }
 
-html.light-mode .btn:focus-visible {
-    outline: 2px solid rgba(100, 150, 255, 0.5);
+html.light-mode .btn:focus-visible,
+html.light-mode .link-row:focus-visible {
+    outline-color: var(--darkblue);
+}
+
+/* Link markers: keyboard focus shows the ring and the label */
+.marker a {
+    border-radius: 50%;
+}
+
+.marker a:focus {
+    outline: none;
+}
+
+.marker a:focus-visible .pin {
+    outline: 3px solid var(--aqua);
+    outline-offset: 4px;
+}
+
+html.light-mode .marker a:focus-visible .pin {
+    outline-color: var(--darkblue);
+}
+
+.marker:focus-within .tooltip {
+    opacity: 1;
+    transform: translate(-50%, -120%);
 }
 
 .btn .kbd {
@@ -712,6 +739,184 @@ html.light-mode .btn .kbd {
 
 .footer-note.warning {
     color: var(--violet);
+}
+
+html.light-mode .footer-note.warning {
+    color: #6b3fc4;
+}
+
+.is-mobile .desktop-only {
+    display: none;
+}
+
+.footer-links {
+    margin-top: 6px;
+}
+
+.text-link {
+    appearance: none;
+    background: none;
+    border: 0;
+    padding: 2px 0;
+    font: inherit;
+    color: var(--ink);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+    pointer-events: auto;
+}
+
+.text-link:hover {
+    color: var(--aqua);
+}
+
+html.light-mode .text-link:hover {
+    color: #0b5cad;
+}
+
+.text-link:focus-visible {
+    outline: 2px solid var(--aqua);
+    outline-offset: 2px;
+    border-radius: 4px;
+}
+
+html.light-mode .text-link:focus-visible {
+    outline-color: var(--darkblue);
+}
+
+.text-link .kbd {
+    padding: 1px 5px;
+}
+
+/* Visible only to screen readers */
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+/* Dialogs: link list and keyboard help */
+.dialog {
+    width: min(440px, calc(100vw - 28px));
+    max-height: calc(100vh - 40px);
+    padding: 20px;
+    color: var(--ink);
+    background: rgba(10, 14, 28, 0.94);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: var(--shadow);
+    user-select: text;
+}
+
+html.light-mode .dialog {
+    background: rgba(255, 255, 255, 0.97);
+    border: 1px solid rgba(30, 70, 130, 0.2);
+}
+
+.dialog::backdrop {
+    background: rgba(0, 0, 0, 0.45);
+    backdrop-filter: blur(2px);
+}
+
+html.light-mode .dialog::backdrop {
+    background: rgba(30, 50, 80, 0.25);
+}
+
+.dialog-head {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.dialog-title {
+    margin: 0;
+    font-size: 22px;
+    letter-spacing: 0.04em;
+}
+
+.dialog-text {
+    position: relative;
+    margin: 10px 0 14px;
+    font-size: 14px;
+}
+
+.link-list {
+    position: relative;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 8px;
+}
+
+.link-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    color: var(--ink);
+    text-decoration: none;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.link-row:hover {
+    border-color: rgba(101, 245, 255, 0.45);
+}
+
+html.light-mode .link-row {
+    background: rgba(100, 150, 200, 0.08);
+    border: 1px solid rgba(30, 70, 130, 0.2);
+}
+
+.link-name {
+    font-weight: 700;
+}
+
+.link-url {
+    font-size: 13px;
+    text-decoration: underline;
+    overflow-wrap: anywhere;
+    text-align: right;
+}
+
+.shortcuts {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 10px 16px;
+    margin: 16px 0 0;
+    font-size: 14px;
+    align-items: center;
+}
+
+.shortcuts dt {
+    text-align: right;
+}
+
+.shortcuts dd {
+    margin: 0;
+}
+
+.kbd {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    padding: 3px 6px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+html.light-mode .kbd {
+    border-color: rgba(30, 70, 130, 0.3);
 }
 
 /* Simplified legend */
@@ -992,8 +1197,16 @@ html.light-mode .swatch.river {
     }
 }
 
-/* Reduced motion */
+/* Reduced motion: no animations or transitions anywhere */
 @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation: none !important;
+        transition: none !important;
+        scroll-behavior: auto !important;
+    }
+
     .grain {
         animation: none;
     }

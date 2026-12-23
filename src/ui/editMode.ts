@@ -25,6 +25,7 @@ export function syncEditMode(container: HTMLElement) {
   const btn = document.getElementById("btn-edit-mode") as HTMLButtonElement | null;
   if (label) label.textContent = editing ? "Done Editing" : "Edit Markers";
   if (btn) {
+    btn.setAttribute("aria-pressed", String(editing));
     if (editing) {
       btn.style.background = isDarkMode()
         ? "rgba(101, 245, 255, 0.15)"

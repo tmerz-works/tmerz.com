@@ -53,8 +53,14 @@ export function panTo(x: number, y: number) {
   applyBounds();
 }
 
-/** Starts an eased camera move that frames all given world points. */
-export function flyToFit(points: Array<{ x: number; y: number }>) {
+/**
+ * Starts an eased camera move that frames all given world points. With
+ * instant, the camera jumps there (for reduced motion).
+ */
+export function flyToFit(
+  points: Array<{ x: number; y: number }>,
+  instant = false,
+) {
   if (!points.length) return;
   let minX = Infinity;
   let maxX = -Infinity;
@@ -74,15 +80,19 @@ export function flyToFit(points: Array<{ x: number; y: number }>) {
     MAX_ZOOM,
   );
 
-  flight = {
-    start: performance.now(),
-    from: { ...camera },
-    to: {
-      x: window.innerWidth / 2 - ((minX + maxX) / 2) * zoom,
-      y: window.innerHeight / 2 - ((minY + maxY) / 2) * zoom,
-      zoom,
-    },
+  const to = {
+    x: window.innerWidth / 2 - ((minX + maxX) / 2) * zoom,
+    y: window.innerHeight / 2 - ((minY + maxY) / 2) * zoom,
+    zoom,
   };
+
+  if (instant) {
+    flight = null;
+    Object.assign(camera, to);
+    applyBounds();
+    return;
+  }
+  flight = { start: performance.now(), from: { ...camera }, to };
 }
 
 export function stopFlight() {
