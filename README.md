@@ -8,15 +8,23 @@ My page is live at [https://tmerz.com/](https://tmerz.com/).
 
 Deploy Status: [![Netlify Status](https://api.netlify.com/api/v1/badges/8eaf3811-3293-4750-8f87-a8d5300818ce/deploy-status)](https://app.netlify.com/projects/tmerz/deploys)
 
-The Develop Branch Preview: [https://tobi238.github.io/tmerz.com/](https://tobi238.github.io/tmerz.com/)
+The Develop Branch Preview: [https://tmerz-works.github.io/tmerz.com/](https://tmerz-works.github.io/tmerz.com/)
 
 ## ✨ Features
 
 ### Interactive Map
 - **Procedural Generation**: Each page load generates a unique city layout with streets, buildings, parks, and a river
-- **Pan & Zoom**: Navigate the map with mouse drag/scroll or touch gestures (pinch-to-zoom on mobile)
+- **Districts**: Old town (dense, winding, small houses), residential and industrial areas (straight streets, large halls)
+- **Day & Night**: Without a saved choice the theme follows the local time (dark from 19:00 to 7:00); at night windows and street lamps light up
+- **Living Map**: Traffic moves along the streets and the river flows
+- **Pan & Zoom**: Navigate the map with mouse drag/scroll, touch gestures (pinch-to-zoom on mobile) or the keyboard
 - **Movable Markers**: Desktop users can enable edit mode to reposition social link markers
 - **Responsive Design**: Optimized for desktop, tablet, and mobile devices
+
+### Accessibility
+- All links are also available as a plain list ("Show all links as a list" or `L`)
+- Full keyboard use: arrow keys, `+`/`-`, Tab through the markers, `?` for help
+- `prefers-reduced-motion` stops all animation; the canvas then only redraws on change
 
 ### Map Generation
 - Organic road networks with major and minor streets
@@ -28,9 +36,14 @@ The Develop Branch Preview: [https://tobi238.github.io/tmerz.com/](https://tobi2
 - **Dark/Light Mode**: Toggle between themes with smooth transitions
 - **Edit Mode** (Desktop only): Drag and reposition social link markers
 - **Keyboard Shortcuts**:
+  - Arrow keys - Move the map
+  - `+` / `-` - Zoom in / out
+  - `Tab` / `Enter` - Go to / open a link marker
+  - `L` - Show all links as a list
   - `R` - Regenerate the map
-  - `M` - Toggle dark/light mode
+  - `M` - Toggle dark/light mode (stored as your choice)
   - `E` - Toggle marker edit mode (desktop only)
+  - `?` - Show the shortcut help
 - **Visual Feedback**: Drag handles, tooltips, and hover effects
 
 ## 🎨 Design
@@ -47,17 +60,31 @@ The Develop Branch Preview: [https://tobi238.github.io/tmerz.com/](https://tobi2
 - **TypeScript** - For type-safe development
 - **Bun** - Fast JavaScript runtime and package manager
 - **Canvas API** - For rendering the procedural map
-- **localStorage** - Persists theme preference
+- **localStorage** - Persists an explicit theme choice
 - **CSS Custom Properties** - For theme switching and responsive design
-- **GitHub Actions** - Automated CI (typecheck, build) and CD (GitHub Pages)
+- **bun test** - Tests for the map generator (seeded, reproducible)
+- **Lighthouse CI** - Score checks on every pull request
+- **GitHub Actions** - Automated CI (typecheck, tests, build, Lighthouse) and CD (GitHub Pages)
 
 ## 🎯 Map Generation Algorithm
 
+All randomness comes from one seed (`src/generator/rng.ts`), so a seed always produces the same city.
+
 1. **River Generation**: Creates a meandering river across the map
-2. **Road Network**: Grid-based roads with noise-based variations, avoiding the river
-3. **Buildings**: Placed along roads with random sizes and orientations
-4. **Parks**: Green spaces in grid cells, avoiding roads and buildings
-5. **Marker Placement**: Social links positioned on the initial viewport with minimum spacing
+2. **Districts**: Low-frequency noise assigns old town, residential or industrial to each area
+3. **Road Network**: Grid-based roads with noise-based variations; density and curves depend on the district; only major roads cross the river, as bridges
+4. **Buildings**: Placed along roads, sized by district, some with lit windows
+5. **Parks**: Green spaces in grid cells, avoiding roads and buildings
+6. **Street Lamps**: Along major roads
+7. **Marker Placement**: Social links positioned on the initial viewport with minimum spacing
+
+### Code Layout
+
+- `src/generator/` - city generation, no DOM access (tested)
+- `src/render/` - canvas drawing, with a cached layer for the still parts
+- `src/input/` - camera, mouse/touch, keyboard
+- `src/ui/` - card, markers, dialogs, theme, reduced motion
+- `src/content/` - links and icons
 
 ## 🚀 Getting Started
 
@@ -85,12 +112,21 @@ bun run dev
 # Typecheck the code
 bun run typecheck
 
+# Run the tests
+bun test
+
 # Build for production
 bun run build
 
 # Preview the production build
 bun run preview
 ```
+
+## 🔀 Branches & Releases
+
+- `develop` - integration branch. Feature branches are merged here via pull request. Every push deploys the preview to GitHub Pages.
+- `master` - production. Merging `develop` into `master` deploys [tmerz.com](https://tmerz.com/) via Netlify.
+- Each push to `master` is tagged `vYYYY.M.N` (e.g. `v2026.12.0`) and gets a [GitHub release](https://github.com/tmerz-works/tmerz.com/releases) with notes generated from the merged pull requests; these releases are the changelog.
 
 ## 📄 License
 

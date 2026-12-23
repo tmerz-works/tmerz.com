@@ -1,0 +1,185 @@
+import { describe, expect, test } from "bun:test";
+import { generateCity, roadPermission, type City } from "./city";
+import { CFG } from "./config";
+import { dist } from "./geometry";
+import { placeMarkerPositions } from "./markers";
+import { mulberry32 } from "./rng";
+
+const SEEDS = [1, 42, 1337, 2026, 99991, 123456789, 0xdeadbeef, 7];
+const SIZES = [
+  { name: "desktop", width: 2880, height: 1800 },
+  { name: "mobile", width: 780, height: 1688 },
+];
+
+const cities: Array<[string, City]> = [];
+for (const size of SIZES) {
+  for (const seed of SEEDS) {
+    cities.push([
+      `${size.name} seed ${seed}`,
+      generateCity({ width: size.width, height: size.height, seed }),
+    ]);
+  }
+}
+
+/** Plain-data snapshot of a city, for comparisons. */
+function snapshot(city: City) {
+  return JSON.stringify({
+    river: city.river.points,
+    roads: city.roads.map((r) => [r.type, r.path, r.dots]),
+    buildings: city.buildings,
+    parks: city.parks,
+  });
+}
+
+describe("determinism", () => {
+  test("the same seed yields the same city", () => {
+    const a = generateCity({ width: 2000, height: 1400, seed: 42 });
+    const b = generateCity({ width: 2000, height: 1400, seed: 42 });
+    expect(snapshot(a)).toBe(snapshot(b));
+  });
+
+  test("different seeds yield different cities", () => {
+    const a = generateCity({ width: 2000, height: 1400, seed: 42 });
+    const b = generateCity({ width: 2000, height: 1400, seed: 43 });
+    expect(snapshot(a)).not.toBe(snapshot(b));
+  });
+});
+
+describe.each(cities)("%s", (_name, city) => {
+  test("has a river, roads, buildings and parks", () => {
+    expect(city.river.points.length).toBeGreaterThan(10);
+    expect(city.roads.length).toBeGreaterThan(10);
+    expect(city.buildings.length).toBeGreaterThan(10);
+    expect(city.parks.length).toBeGreaterThan(0);
+  });
+
+  test("roads only cross the river as major-road bridges", () => {
+    const { river } = city;
+    for (const road of city.roads) {
+      const crosses = river.doesLineCross(road.a.x, road.a.y, road.b.x, road.b.y);
+      expect(crosses).toBe(road.isBridge);
+      if (road.isBridge) {
+        expect(road.type).toBe("major");
+        const clear = river.width / 2 + CFG.riverRoadClearance;
+        expect(river.isNear(road.a.x, road.a.y, clear)).toBe(false);
+        expect(river.isNear(road.b.x, road.b.y, clear)).toBe(false);
+      }
+      expect(roadPermission(river, road.a, road.b, road.type)).not.toBeNull();
+    }
+  });
+
+  test("buildings keep clear of roads, the river and each other", () => {
+    city.buildings.forEach((b, i) => {
+      expect(b.overlapsRoad(city.roads)).toBe(false);
+      expect(b.overlapsRiver(city.river)).toBe(false);
+      for (let j = i + 1; j < city.buildings.length; j++) {
+        expect(b.overlaps(city.buildings[j], 2)).toBe(false);
+      }
+    });
+  });
+
+  test("parks keep clear of roads, the river, buildings and each other", () => {
+    city.parks.forEach((p, i) => {
+      expect(p.overlapsRoad(city.roads)).toBe(false);
+      expect(p.overlapsRiver(city.river)).toBe(false);
+      expect(p.overlapsBuildings(city.buildings)).toBe(false);
+      for (let j = i + 1; j < city.parks.length; j++) {
+        expect(p.overlaps(city.parks[j], 3)).toBe(false);
+      }
+    });
+  });
+});
+
+describe("marker placement", () => {
+  const city = generateCity({ width: 2880, height: 1800, seed: 2026 });
+  const viewport = { minX: 720, maxX: 2160, minY: 450, maxY: 1350 };
+  const anchor = { x: 1440, y: 900 };
+  const cardRadius = 340;
+  // A legend-like box in the bottom-left corner of the viewport.
+  const legend = { minX: 720, maxX: 920, minY: 1250, maxY: 1350 };
+  const isExcluded = (x: number, y: number) =>
+    dist(x, y, anchor.x, anchor.y) < cardRadius ||
+    (x >= legend.minX && x <= legend.maxX && y >= legend.minY && y <= legend.maxY);
+
+  for (const seed of SEEDS) {
+    test(`seed ${seed}: markers keep distance and avoid the UI`, () => {
+      const positions = placeMarkerPositions({
+        roads: city.roads,
+        count: 4,
+        viewport,
+        padding: CFG.markerPadding,
+        minDistance: CFG.markerMinDistance,
+        anchors: [anchor],
+        isExcluded,
+        rng: mulberry32(seed),
+      });
+
+      const placed = positions.filter((p) => p !== null);
+      expect(placed.length).toBeGreaterThanOrEqual(3);
+
+      const all = [anchor, ...placed];
+      for (let i = 0; i < all.length; i++) {
+        for (let j = i + 1; j < all.length; j++) {
+          expect(dist(all[i].x, all[i].y, all[j].x, all[j].y)).toBeGreaterThanOrEqual(
+            CFG.markerMinDistance,
+          );
+        }
+      }
+      for (const p of placed) {
+        expect(isExcluded(p.x, p.y)).toBe(false);
+        expect(p.x).toBeGreaterThanOrEqual(viewport.minX - CFG.markerPadding);
+        expect(p.x).toBeLessThanOrEqual(viewport.maxX + CFG.markerPadding);
+        expect(p.y).toBeGreaterThanOrEqual(viewport.minY - CFG.markerPadding);
+        expect(p.y).toBeLessThanOrEqual(viewport.maxY + CFG.markerPadding);
+      }
+    });
+  }
+});
+
+describe("districts", () => {
+  const desktop = cities.filter(([name]) => name.startsWith("desktop")).map(([, c]) => c);
+
+  test("all three districts appear", () => {
+    const seen = new Set(desktop.flatMap((c) => c.buildings.map((b) => b.district)));
+    expect([...seen].sort()).toEqual(["industrial", "oldtown", "residential"]);
+  });
+
+  test("industrial halls are larger than homes, old-town houses smaller", () => {
+    const area: Record<string, number[]> = {};
+    for (const c of desktop) {
+      for (const b of c.buildings) (area[b.district] ??= []).push(b.w * b.h);
+    }
+    const avg = (k: string) => area[k].reduce((a, b) => a + b, 0) / area[k].length;
+    expect(avg("industrial")).toBeGreaterThan(avg("residential"));
+    expect(avg("residential")).toBeGreaterThan(avg("oldtown"));
+  });
+});
+
+describe.each(cities)("night details: %s", (_name, city) => {
+  test("street lamps stand next to major roads", () => {
+    expect(city.lamps.length).toBeGreaterThan(0);
+    const majors = city.roads.filter((r) => r.type === "major");
+    for (const lamp of city.lamps) {
+      const nearest = Math.min(
+        ...majors.map((r) => {
+          const [a, b] = [r.path[0], r.path[r.path.length - 1]];
+          const len2 = (b.x - a.x) ** 2 + (b.y - a.y) ** 2;
+          const t = Math.max(0, Math.min(1, ((lamp.x - a.x) * (b.x - a.x) + (lamp.y - a.y) * (b.y - a.y)) / len2));
+          return dist(lamp.x, lamp.y, a.x + t * (b.x - a.x), a.y + t * (b.y - a.y));
+        }),
+      );
+      expect(nearest).toBeLessThan(8);
+    }
+  });
+
+  test("lit windows sit inside their building", () => {
+    const lit = city.buildings.filter((b) => b.windows.length);
+    expect(lit.length).toBeGreaterThan(0);
+    for (const b of lit) {
+      for (const w of b.windows) {
+        expect(Math.abs(w.x)).toBeLessThanOrEqual(b.w / 2);
+        expect(Math.abs(w.y)).toBeLessThanOrEqual(b.h / 2);
+      }
+    }
+  });
+});
