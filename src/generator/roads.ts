@@ -39,15 +39,22 @@ export class Road {
   path: Point[] = [];
   dots: TrafficDot[] = [];
 
-  constructor(a: RoadNode, b: RoadNode, type: RoadType, salt: number, rng: Rng) {
+  constructor(
+    a: RoadNode,
+    b: RoadNode,
+    type: RoadType,
+    salt: number,
+    rng: Rng,
+    curveFactor = 0.38,
+  ) {
     this.a = a;
     this.b = b;
     this.type = type;
-    this.makePath(salt);
+    this.makePath(salt, curveFactor);
     this.makeDots(rng);
   }
 
-  private makePath(salt: number) {
+  private makePath(salt: number, curveFactor: number) {
     if (this.type === "major") {
       this.path = [
         { x: this.a.x, y: this.a.y },
@@ -69,7 +76,7 @@ export class Road {
 
     const px = -dy / d;
     const py = dx / d;
-    const curve = (prand(seed) - 0.5) * d * 0.38;
+    const curve = (prand(seed) - 0.5) * d * curveFactor;
 
     const cx = this.a.x + dx / 2 + px * curve;
     const cy = this.a.y + dy / 2 + py * curve;
@@ -100,11 +107,11 @@ export class Road {
     }
   }
 
-  /** Advances the traffic by one frame. */
-  step() {
+  /** Advances the traffic; frames = elapsed time in 60 fps frames. */
+  step(frames = 1) {
     for (const dot of this.dots) {
-      dot.t += dot.v;
-      if (dot.t > 1) dot.t = 0;
+      dot.t += dot.v * frames;
+      if (dot.t > 1) dot.t -= Math.floor(dot.t);
     }
   }
 

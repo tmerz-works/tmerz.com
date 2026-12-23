@@ -1,4 +1,5 @@
 import type { City } from "../generator/city";
+import type { District } from "../generator/districts";
 import type { Point } from "../generator/geometry";
 import type { Building, Park } from "../generator/lots";
 import type { River } from "../generator/river";
@@ -23,6 +24,31 @@ function drawBackdrop(ctx: CanvasRenderingContext2D, w: number, h: number) {
     ctx.lineTo(x + h, h);
     ctx.stroke();
   }
+  ctx.restore();
+}
+
+/** Dashes drifting downstream; time in ms (frozen with reduced motion). */
+function drawRiverFlow(
+  ctx: CanvasRenderingContext2D,
+  river: River,
+  dark: boolean,
+  time: number,
+) {
+  ctx.save();
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.lineWidth = 1.6;
+  ctx.setLineDash([14, 46]);
+  ctx.lineDashOffset = -time * 0.012;
+  ctx.strokeStyle = dark ? "rgba(200, 230, 255, 0.22)" : "rgba(255, 255, 255, 0.55)";
+  // Two lanes, shifted across the river
+  const shift = river.width * 0.18;
+  const [sx, sy] = river.isVertical ? [shift, 0] : [0, shift];
+  ctx.translate(-sx, -sy);
+  strokePath(ctx, river.points);
+  ctx.lineDashOffset = -time * 0.009 - 23;
+  ctx.translate(2 * sx, 2 * sy);
+  strokePath(ctx, river.points);
   ctx.restore();
 }
 
@@ -59,6 +85,11 @@ function drawRoad(ctx: CanvasRenderingContext2D, road: Road, dark: boolean) {
   ctx.lineWidth = major ? 2.6 : 1.25;
   strokePath(ctx, road.path);
 
+  ctx.restore();
+}
+
+function drawTraffic(ctx: CanvasRenderingContext2D, road: Road, dark: boolean) {
+  ctx.save();
   for (const dot of road.dots) {
     const p = road.pointAt(dot.t);
     ctx.fillStyle = dark ? "rgba(255, 255, 255, 0.12)" : "rgba(100, 160, 220, 0.2)";
@@ -75,21 +106,61 @@ function drawRoad(ctx: CanvasRenderingContext2D, road: Road, dark: boolean) {
   ctx.restore();
 }
 
+/** Building colours per district: [glow, body] as "r, g, b". */
+const BUILDING_COLORS: Record<District, { dark: [string, string]; light: [string, string] }> = {
+  residential: {
+    dark: ["101, 245, 255", "160, 210, 255"],
+    light: ["100, 160, 220", "80, 140, 200"],
+  },
+  oldtown: {
+    dark: ["179, 123, 255", "205, 175, 255"],
+    light: ["150, 120, 220", "120, 90, 190"],
+  },
+  industrial: {
+    dark: ["140, 160, 190", "175, 185, 205"],
+    light: ["120, 130, 150", "95, 105, 125"],
+  },
+};
+
 function drawBuilding(ctx: CanvasRenderingContext2D, b: Building, dark: boolean) {
+  const [glow, body] = BUILDING_COLORS[b.district][dark ? "dark" : "light"];
   ctx.save();
   ctx.translate(b.x, b.y);
   ctx.rotate(b.a);
 
-  ctx.fillStyle = dark
-    ? `rgba(101, 245, 255, ${b.o * 0.32})`
-    : `rgba(100, 160, 220, ${b.o * 0.4})`;
+  ctx.fillStyle = `rgba(${glow}, ${b.o * (dark ? 0.32 : 0.4)})`;
   ctx.fillRect(-b.w / 2 - 2, -b.h / 2 - 2, b.w + 4, b.h + 4);
 
-  ctx.fillStyle = dark
-    ? `rgba(160, 210, 255, ${b.o})`
-    : `rgba(80, 140, 200, ${b.o * 1.2})`;
+  ctx.fillStyle = `rgba(${body}, ${b.o * (dark ? 1 : 1.2)})`;
   ctx.fillRect(-b.w / 2, -b.h / 2, b.w, b.h);
 
+  // Night: lit windows
+  if (dark && b.windows.length) {
+    ctx.fillStyle = "rgba(255, 214, 140, 0.55)";
+    for (const w of b.windows) ctx.fillRect(w.x - 1.2, w.y - 1.2, 2.4, 2.4);
+  }
+
+  ctx.restore();
+}
+
+/** Night: warm street lamps along major roads. */
+function drawLamps(ctx: CanvasRenderingContext2D, lamps: City["lamps"]) {
+  ctx.save();
+  ctx.fillStyle = "rgba(255, 200, 120, 0.07)";
+  ctx.beginPath();
+  for (const l of lamps) {
+    ctx.moveTo(l.x + 8, l.y);
+    ctx.arc(l.x, l.y, 8, 0, Math.PI * 2);
+  }
+  ctx.fill();
+
+  ctx.fillStyle = "rgba(255, 222, 160, 0.85)";
+  ctx.beginPath();
+  for (const l of lamps) {
+    ctx.moveTo(l.x + 1.4, l.y);
+    ctx.arc(l.x, l.y, 1.4, 0, Math.PI * 2);
+  }
+  ctx.fill();
   ctx.restore();
 }
 
@@ -132,31 +203,71 @@ export interface View {
   height: number;
 }
 
-/** Draws one frame of the city as seen through the camera. */
-export function drawCity(
-  ctx: CanvasRenderingContext2D,
-  city: City,
-  view: View,
-  dark: boolean,
-) {
-  ctx.clearRect(0, 0, view.width, view.height);
-  ctx.fillStyle = dark ? "rgba(0, 0, 0, 0.08)" : "rgba(0, 0, 0, 0.02)";
-  ctx.fillRect(0, 0, view.width, view.height);
+/**
+ * Draws the city through the camera. The still parts (backdrop, buildings,
+ * parks, river, streets, lamps) are cached in an offscreen layer that is only
+ * redrawn when the camera, the size, the theme or the city changes; every
+ * frame then copies that layer and adds the moving parts (water, traffic).
+ */
+export class CityRenderer {
+  private layer = document.createElement("canvas");
+  private layerCtx = this.layer.getContext("2d") as CanvasRenderingContext2D;
+  private city: City | null = null;
+  private key = "";
 
-  ctx.save();
-  ctx.translate(view.x, view.y);
-  ctx.scale(view.zoom, view.zoom);
+  constructor(private ctx: CanvasRenderingContext2D) {}
 
-  drawBackdrop(ctx, city.width, city.height);
-  for (const b of city.buildings) drawBuilding(ctx, b, dark);
-  for (const p of city.parks) drawPark(ctx, p, dark);
-  drawRiver(ctx, city.river, dark);
-  for (const r of city.roads) drawRoad(ctx, r, dark);
+  /** time (ms) drives the water; dark mode is night, with lights. */
+  render(city: City, view: View, dark: boolean, time: number, dpr: number) {
+    const key = `${view.x}|${view.y}|${view.zoom}|${view.width}|${view.height}|${dark}|${dpr}`;
+    if (city !== this.city || key !== this.key) {
+      this.city = city;
+      this.key = key;
+      this.drawStill(city, view, dark, dpr);
+    }
 
-  ctx.restore();
+    const ctx = this.ctx;
+    ctx.clearRect(0, 0, view.width, view.height);
+    ctx.drawImage(this.layer, 0, 0, view.width, view.height);
+
+    ctx.save();
+    ctx.translate(view.x, view.y);
+    ctx.scale(view.zoom, view.zoom);
+    drawRiverFlow(ctx, city.river, dark, time);
+    for (const r of city.roads) drawTraffic(ctx, r, dark);
+    ctx.restore();
+  }
+
+  private drawStill(city: City, view: View, dark: boolean, dpr: number) {
+    const w = Math.floor(view.width * dpr);
+    const h = Math.floor(view.height * dpr);
+    if (this.layer.width !== w || this.layer.height !== h) {
+      this.layer.width = w;
+      this.layer.height = h;
+    }
+    const ctx = this.layerCtx;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, view.width, view.height);
+    ctx.fillStyle = dark ? "rgba(0, 0, 0, 0.08)" : "rgba(0, 0, 0, 0.02)";
+    ctx.fillRect(0, 0, view.width, view.height);
+
+    ctx.save();
+    ctx.translate(view.x, view.y);
+    ctx.scale(view.zoom, view.zoom);
+
+    drawBackdrop(ctx, city.width, city.height);
+    for (const b of city.buildings) drawBuilding(ctx, b, dark);
+    for (const p of city.parks) drawPark(ctx, p, dark);
+    drawRiver(ctx, city.river, dark);
+    for (const r of city.roads) drawRoad(ctx, r, dark);
+    if (dark) drawLamps(ctx, city.lamps);
+
+    ctx.restore();
+  }
 }
 
-/** Advances moving parts of the city (traffic) by one frame. */
-export function stepCity(city: City) {
-  for (const r of city.roads) r.step();
+/** Advances the traffic by elapsed milliseconds. */
+export function stepCity(city: City, ms: number) {
+  const frames = ms / (1000 / 60);
+  for (const r of city.roads) r.step(frames);
 }

@@ -4,7 +4,9 @@ import {
   dist,
   rotatedRectBounds,
   type Bounds,
+  type Point,
 } from "./geometry";
+import type { District } from "./districts";
 import type { River } from "./river";
 import type { Road } from "./roads";
 
@@ -17,6 +19,7 @@ abstract class Lot {
   a: number;
   /** Opacity used when drawing. */
   o: number;
+  district: District = "residential";
 
   constructor(x: number, y: number, w: number, h: number, a: number, o: number) {
     this.x = x;
@@ -48,6 +51,9 @@ abstract class Lot {
 }
 
 export class Building extends Lot {
+  /** Lit window positions (relative to the centre, unrotated) at night. */
+  windows: Point[] = [];
+
   overlapsRoad(roads: Road[], buffer = CFG.buildingRoadBuffer): boolean {
     return super.overlapsRoad(roads, buffer);
   }
