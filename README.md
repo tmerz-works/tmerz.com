@@ -13,10 +13,13 @@ The Develop Branch Preview: [https://tmerz-works.github.io/tmerz.com/](https://t
 ## ✨ Features
 
 ### Interactive Map
-- **Procedural Generation**: Each page load generates a unique city layout with streets, buildings, parks, and a river
-- **Districts**: Old town (dense, winding, small houses), residential and industrial areas (straight streets, large halls)
+- **Procedural Generation**: Each page load generates a unique town with streets, buildings, parks, fields, a river and a railway
+- **Districts**: Old town (crooked lanes, courtyard blocks), residential areas (houses with gardens) and industry (straight streets, saw-tooth halls); buildings cast shadows
+- **Town Layout**: A market square with a church in the old town, a ring road around it, and a town that thins out into fields
+- **Landmarks**: Railway with a station, a harbour with cranes, a stadium at the edge of town, an island in the river
 - **Day & Night**: Without a saved choice the theme follows the local time (dark from 19:00 to 7:00); at night windows and street lamps light up
-- **Living Map**: Traffic moves along the streets and the river flows
+- **Living Map**: Cars drive real routes and stop at junctions, with more traffic in the rush hours; boats, the train and the river move
+- **Map Labels**: Made-up street, district and river names (depending on the zoom level), a scale bar and a compass
 - **Pan & Zoom**: Navigate the map with mouse drag/scroll, touch gestures (pinch-to-zoom on mobile) or the keyboard
 - **Movable Markers**: Desktop users can enable edit mode to reposition social link markers
 - **Responsive Design**: Optimized for desktop, tablet, and mobile devices
@@ -31,9 +34,9 @@ The Develop Branch Preview: [https://tmerz-works.github.io/tmerz.com/](https://t
 - `prefers-reduced-motion` stops all animation; the canvas then only redraws on change
 
 ### Map Generation
-- Organic road networks with major and minor streets
-- Meandering river that influences road placement
-- Buildings and parks placed along roads
+- Organic road networks with major and minor streets and a ring road
+- Meandering river of varying width that influences road placement
+- Buildings, parks, fields and trees that keep clear of streets, water and landmarks
 - Smart marker placement that avoids UI elements
 
 ### User Interface
@@ -75,13 +78,14 @@ The Develop Branch Preview: [https://tmerz-works.github.io/tmerz.com/](https://t
 
 All randomness comes from one seed (`src/generator/rng.ts`), so a seed always produces the same city.
 
-1. **River Generation**: Creates a meandering river across the map
-2. **Districts**: Low-frequency noise assigns old town, residential or industrial to each area
-3. **Road Network**: Grid-based roads with noise-based variations; density and curves depend on the district; only major roads cross the river, as bridges
-4. **Buildings**: Placed along roads, sized by district, some with lit windows
-5. **Parks**: Green spaces in grid cells, avoiding roads and buildings
-6. **Street Lamps**: Along major roads
-7. **Marker Placement**: Social links positioned on the initial viewport with minimum spacing
+1. **River Generation**: A meandering river across the map, with varying width and sometimes an island
+2. **Districts**: Low-frequency noise assigns old town, residential or industrial to each area; an urbanity value falls off towards the edge of the map
+3. **Road Network**: Grid-based roads with noise-based variations; density and curves depend on the district and thin out towards the edge; only major roads cross the river, as bridges
+4. **Landmarks**: Railway and station, market square with church, ring road, harbour, stadium
+5. **Parks, Buildings, Fields**: Parks first, then buildings along the streets (shape by district), then fields out of town
+6. **Trees and Street Lamps**: Along major roads, plus trees in parks and on the island
+7. **Names**: Streets, districts and the river get made-up names
+8. **Marker Placement**: Social links positioned on the initial viewport with minimum spacing
 
 ### Code Layout
 

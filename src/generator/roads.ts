@@ -1,6 +1,7 @@
 import { CFG } from "./config";
+import { districtAt } from "./districts";
 import type { Point } from "./geometry";
-import { prand, smoothNoise, type Rng } from "./rng";
+import { prand, smoothNoise } from "./rng";
 
 export type RoadType = "major" | "minor";
 
@@ -20,14 +21,24 @@ export class RoadNode {
 
     this.x = gridX * CFG.gridSize + (n1 - 0.5) * 100;
     this.y = gridY * CFG.gridSize + (n2 - 0.5) * 100;
-  }
-}
 
-/** A moving light on a road (traffic). t is the position along the path. */
-export interface TrafficDot {
-  t: number;
-  v: number;
-  r: number;
+    // Old town: crooked lanes, so its junctions wander further off the grid.
+    if (districtAt(this.x, this.y, salt) === "oldtown") {
+      const h = (gridX * 92837111) ^ (gridY * 689287499) ^ salt;
+      this.x += (prand(h) - 0.5) * 70;
+      this.y += (prand(h + 7) - 0.5) * 70;
+    }
+  }
+
+  /** A node at a free position, off the grid (ring road). id keeps hashes apart. */
+  static at(x: number, y: number, id: number): RoadNode {
+    const n = Object.create(RoadNode.prototype) as RoadNode;
+    n.gridX = 100000 + id;
+    n.gridY = 100000 - id;
+    n.x = x;
+    n.y = y;
+    return n;
+  }
 }
 
 export class Road {
@@ -36,22 +47,22 @@ export class Road {
   type: RoadType;
   /** True for a major road that crosses the river on a bridge. */
   isBridge = false;
+  /** True for a segment of the ring road around the centre. */
+  isRing = false;
   path: Point[] = [];
-  dots: TrafficDot[] = [];
+  /** Length of the path in map pixels. */
+  length = 0;
 
-  constructor(
-    a: RoadNode,
-    b: RoadNode,
-    type: RoadType,
-    salt: number,
-    rng: Rng,
-    curveFactor = 0.38,
-  ) {
+  constructor(a: RoadNode, b: RoadNode, type: RoadType, salt: number, curveFactor = 0.38) {
     this.a = a;
     this.b = b;
     this.type = type;
     this.makePath(salt, curveFactor);
-    this.makeDots(rng);
+    for (let i = 1; i < this.path.length; i++) {
+      const p = this.path[i - 1];
+      const q = this.path[i];
+      this.length += Math.hypot(q.x - p.x, q.y - p.y);
+    }
   }
 
   private makePath(salt: number, curveFactor: number) {
@@ -93,26 +104,6 @@ export class Road {
 
     this.path[0] = { x: this.a.x, y: this.a.y };
     this.path[this.path.length - 1] = { x: this.b.x, y: this.b.y };
-  }
-
-  private makeDots(rng: Rng) {
-    const major = this.type === "major";
-    const count = major ? Math.floor(rng() * 3) + 3 : Math.floor(rng() * 2) + 1;
-    for (let i = 0; i < count; i++) {
-      this.dots.push({
-        t: rng(),
-        v: (rng() * 0.0008 + 0.0003) * (major ? 1.25 : 1),
-        r: rng() * 1.5 + 0.8,
-      });
-    }
-  }
-
-  /** Advances the traffic; frames = elapsed time in 60 fps frames. */
-  step(frames = 1) {
-    for (const dot of this.dots) {
-      dot.t += dot.v * frames;
-      if (dot.t > 1) dot.t -= Math.floor(dot.t);
-    }
   }
 
   pointAt(t: number): Point {

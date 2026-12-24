@@ -14,8 +14,8 @@ export interface DistrictStyle {
   minorDiagProb: number;
   /** How strongly minor streets bend (share of their length). */
   curve: number;
-  /** One building per this many road path points. */
-  buildingEvery: number;
+  /** Distance between building slots along a street, in map pixels. */
+  buildingSpacing: number;
   /** Building width and height: [min, random extra]. */
   buildingW: [number, number];
   buildingH: [number, number];
@@ -33,7 +33,7 @@ export const DISTRICTS: Record<District, DistrictStyle> = {
     minorProb: 0.85,
     minorDiagProb: 0.7,
     curve: 0.5,
-    buildingEvery: 2,
+    buildingSpacing: 14,
     buildingW: [8, 6],
     buildingH: [10, 8],
     buildingOffset: [13, 5],
@@ -45,7 +45,7 @@ export const DISTRICTS: Record<District, DistrictStyle> = {
     minorProb: CFG.minorProb,
     minorDiagProb: CFG.minorDiagProb,
     curve: 0.38,
-    buildingEvery: 3,
+    buildingSpacing: 21,
     buildingW: [12, 9],
     buildingH: [18, 14],
     buildingOffset: [18, 8],
@@ -57,7 +57,7 @@ export const DISTRICTS: Record<District, DistrictStyle> = {
     minorProb: 0.55,
     minorDiagProb: 0.12,
     curve: 0.08,
-    buildingEvery: 4,
+    buildingSpacing: 38,
     buildingW: [22, 14],
     buildingH: [28, 18],
     buildingOffset: [30, 8],
