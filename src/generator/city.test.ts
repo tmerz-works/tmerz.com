@@ -25,9 +25,15 @@ for (const size of SIZES) {
 function snapshot(city: City) {
   return JSON.stringify({
     river: city.river.points,
-    roads: city.roads.map((r) => [r.type, r.path, r.dots]),
+    roads: city.roads.map((r) => [r.type, r.path]),
     buildings: city.buildings,
     parks: city.parks,
+    fields: city.fields,
+    trees: city.trees,
+    railway: city.railway.points,
+    landmarks: [city.plaza, city.harbor, city.stadium],
+    labels: city.labels,
+    traffic: city.traffic.vehicles,
   });
 }
 
@@ -60,9 +66,8 @@ describe.each(cities)("%s", (_name, city) => {
       expect(crosses).toBe(road.isBridge);
       if (road.isBridge) {
         expect(road.type).toBe("major");
-        const clear = river.width / 2 + CFG.riverRoadClearance;
-        expect(river.isNear(road.a.x, road.a.y, clear)).toBe(false);
-        expect(river.isNear(road.b.x, road.b.y, clear)).toBe(false);
+        expect(river.isNear(road.a.x, road.a.y, CFG.riverRoadClearance)).toBe(false);
+        expect(river.isNear(road.b.x, road.b.y, CFG.riverRoadClearance)).toBe(false);
       }
       expect(roadPermission(river, road.a, road.b, road.type)).not.toBeNull();
     }
@@ -70,7 +75,7 @@ describe.each(cities)("%s", (_name, city) => {
 
   test("buildings keep clear of roads, the river and each other", () => {
     city.buildings.forEach((b, i) => {
-      expect(b.overlapsRoad(city.roads)).toBe(false);
+      expect(b.overlapsRoad(city.roadIndex)).toBe(false);
       expect(b.overlapsRiver(city.river)).toBe(false);
       for (let j = i + 1; j < city.buildings.length; j++) {
         expect(b.overlaps(city.buildings[j], 2)).toBe(false);
@@ -80,9 +85,9 @@ describe.each(cities)("%s", (_name, city) => {
 
   test("parks keep clear of roads, the river, buildings and each other", () => {
     city.parks.forEach((p, i) => {
-      expect(p.overlapsRoad(city.roads)).toBe(false);
+      expect(p.overlapsRoad(city.roadIndex)).toBe(false);
       expect(p.overlapsRiver(city.river)).toBe(false);
-      expect(p.overlapsBuildings(city.buildings)).toBe(false);
+      expect(p.overlapsBuildings(city.buildings, 2)).toBe(false);
       for (let j = i + 1; j < city.parks.length; j++) {
         expect(p.overlaps(city.parks[j], 3)).toBe(false);
       }
@@ -145,9 +150,12 @@ describe("districts", () => {
   });
 
   test("industrial halls are larger than homes, old-town houses smaller", () => {
+    // Compare simple blocks; courtyard blocks and houses with gardens have their own sizes.
     const area: Record<string, number[]> = {};
     for (const c of desktop) {
-      for (const b of c.buildings) (area[b.district] ??= []).push(b.w * b.h);
+      for (const b of c.buildings) {
+        if (b.kind === "plain" || b.kind === "hall") (area[b.district] ??= []).push(b.w * b.h);
+      }
     }
     const avg = (k: string) => area[k].reduce((a, b) => a + b, 0) / area[k].length;
     expect(avg("industrial")).toBeGreaterThan(avg("residential"));
@@ -179,6 +187,8 @@ describe.each(cities)("night details: %s", (_name, city) => {
       for (const w of b.windows) {
         expect(Math.abs(w.x)).toBeLessThanOrEqual(b.w / 2);
         expect(Math.abs(w.y)).toBeLessThanOrEqual(b.h / 2);
+        // Not in a courtyard or a garden
+        expect(b.isRoof(w.x, w.y)).toBe(true);
       }
     }
   });

@@ -6,7 +6,7 @@ import "./styles.css";
 
 import { scheduleAnalytics } from "./analytics";
 import { LINKS } from "./content/links";
-import { generateCity, type City } from "./generator/city";
+import { generateCity, stepCity, type City } from "./generator/city";
 import { CFG } from "./generator/config";
 import { placeMarkerPositions } from "./generator/markers";
 import { mulberry32, randomSeed } from "./generator/rng";
@@ -21,7 +21,8 @@ import {
 } from "./input/camera";
 import { attachKeyboard } from "./input/keyboard";
 import { attachPointerInput } from "./input/pointer";
-import { CityRenderer, stepCity } from "./render/draw";
+import { trafficShare } from "./generator/traffic";
+import { CityRenderer } from "./render/draw";
 import { createMainCard } from "./ui/card";
 import { isMobile } from "./ui/device";
 import { openHelp, openLinkList } from "./ui/dialogs";
@@ -110,12 +111,15 @@ function placeMarkers(seed: number) {
     markersEl.appendChild(el);
   });
 
+  // Labels keep clear of the card and the link markers.
+  renderer.setAvoid(markerPositions);
   updateToggleLabel();
   syncEditMode(markersEl);
 }
 
 function generateAll(seed = randomSeed()) {
   city = generateCity({ width: world.width, height: world.height, seed });
+  city.traffic.share = trafficShare();
   placeMarkers(seed);
 }
 
@@ -207,6 +211,11 @@ function init() {
     requestRedraw();
   });
   onReducedMotionChange(requestRedraw);
+  // Rush hour and quiet nights: follow the clock while the page stays open.
+  setInterval(() => {
+    city.traffic.share = trafficShare();
+  }, 60_000);
+
   markersEl.addEventListener("focusin", revealFocusedMarker);
   attachKeyboard({
     recreate,
