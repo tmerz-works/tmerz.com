@@ -9,8 +9,7 @@ const en = {
 
   "card.label": "Profile",
   "card.role": "Senior Developer • GIS / Geodata • Web Mapping",
-  "card.tagline":
-    "Building fast, reliable web apps and mapping experiences — from geospatial analysis to interactive cartography.",
+  "card.tagline": "Turning complex geodata into maps people can work with.",
   "card.skills": "Skills",
   "skill.gis": "<strong>GIS</strong> &amp; Spatial Analysis",
   "skill.mapping": "<strong>Web Mapping</strong> (Vector/Tile)",
@@ -64,8 +63,7 @@ const de: Record<StringKey, string> = {
 
   "card.label": "Profil",
   "card.role": "Senior Developer • GIS / Geodaten • Web Mapping",
-  "card.tagline":
-    "Ich entwickle schnelle, zuverlässige Web-Apps und Kartenanwendungen — von der Geodatenanalyse bis zur interaktiven Kartografie.",
+  "card.tagline": "Aus komplexen Geodaten werden Karten, die man gerne benutzt.",
   "card.skills": "Fähigkeiten",
   "skill.gis": "<strong>GIS</strong> &amp; räumliche Analyse",
   "skill.mapping": "<strong>Web Mapping</strong> (Vektor/Kacheln)",
