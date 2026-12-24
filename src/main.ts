@@ -5,7 +5,7 @@
 import "./styles.css";
 
 import { scheduleAnalytics } from "./analytics";
-import { LINKS } from "./content/links";
+import { PLACES } from "./content/places";
 import { generateCity, stepCity, type City } from "./generator/city";
 import { CFG } from "./generator/config";
 import { placeMarkerPositions } from "./generator/markers";
@@ -25,14 +25,16 @@ import { trafficShare } from "./generator/traffic";
 import { CityRenderer } from "./render/draw";
 import { createMainCard } from "./ui/card";
 import { isMobile } from "./ui/device";
-import { openHelp, openLinkList } from "./ui/dialogs";
+import { openHelp, openLinkList, resetDialogs } from "./ui/dialogs";
 import { onMarkerMouseDown, syncEditMode, toggleEditMode } from "./ui/editMode";
 import {
-  createLinkMarker,
+  createPlaceMarker,
   getMainCardBounds,
   makeExclusionTest,
+  relabelMarkers,
   updateMarkerPositions,
 } from "./ui/markers";
+import { applyDocumentTexts, onLanguageChange, toggleLanguage } from "./i18n";
 import {
   initializeTheme,
   isDarkMode,
@@ -72,23 +74,24 @@ function resize() {
 
 const toggleEdit = () => toggleEditMode(markersEl);
 
+const cardActions = () => ({
+  onRecreate: recreate,
+  onToggleMode: toggleMode,
+  onToggleEdit: toggleEdit,
+  onShowList: openLinkList,
+  onShowHelp: openHelp,
+  onToggleLanguage: toggleLanguage,
+});
+
 function placeMarkers(seed: number) {
   markersEl.innerHTML = "";
-  markersEl.appendChild(
-    createMainCard({
-      onRecreate: recreate,
-      onToggleMode: toggleMode,
-      onToggleEdit: toggleEdit,
-      onShowList: openLinkList,
-      onShowHelp: openHelp,
-    }),
-  );
+  markersEl.appendChild(createMainCard(cardActions()));
 
   const main = getMainCardBounds(world.width, world.height);
   const anchor = { x: main.centerX, y: main.centerY };
   const positions = placeMarkerPositions({
     roads: city.roads,
-    count: LINKS.length,
+    count: PLACES.length,
     viewport: {
       minX: (world.width - window.innerWidth) / 2,
       maxX: (world.width + window.innerWidth) / 2,
@@ -106,7 +109,7 @@ function placeMarkers(seed: number) {
   positions.forEach((pos, i) => {
     if (!pos) return;
     markerPositions.push(pos);
-    const el = createLinkMarker(LINKS[i], pos);
+    const el = createPlaceMarker(PLACES[i], pos);
     if (!isMobile) el.addEventListener("mousedown", onMarkerMouseDown);
     markersEl.appendChild(el);
   });
@@ -196,9 +199,25 @@ function revealFocusedMarker(e: FocusEvent) {
   if (dx || dy) panTo(camera.x + dx, camera.y + dy);
 }
 
+/**
+ * After a language switch: new card and dialogs, re-labelled markers. The
+ * map and the marker positions stay; focus returns to the language button.
+ */
+function relabel() {
+  const hadFocus = document.activeElement?.id === "btn-lang";
+  markersEl.querySelector(".marker.main")?.replaceWith(createMainCard(cardActions()));
+  relabelMarkers(markersEl);
+  resetDialogs();
+  updateToggleLabel();
+  syncEditMode(markersEl);
+  if (hadFocus) document.getElementById("btn-lang")?.focus();
+}
+
 // ====== INIT ======
 function init() {
   document.documentElement.classList.toggle("is-mobile", isMobile);
+  applyDocumentTexts();
+  onLanguageChange(relabel);
   initializeTheme();
   resize();
   generateAll();
@@ -223,6 +242,7 @@ function init() {
     toggleEdit,
     showList: openLinkList,
     showHelp: openHelp,
+    toggleLanguage,
   });
   attachPointerInput(canvas);
 }
