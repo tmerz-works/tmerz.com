@@ -196,7 +196,7 @@ function generateRoads(
     const k = `${gx},${gy}`;
     let n = nodes.get(k);
     if (!n) {
-      n = new RoadNode(gx, gy, salt);
+      n = RoadNode.grid(gx, gy, salt);
       nodes.set(k, n);
     }
     return n;
@@ -286,8 +286,8 @@ function makeBlockedTest(
     if (railway.index.anyWithin(x, y, r + RAIL_HALF + 3)) return true;
     if (plaza && Math.hypot(x - plaza.x, y - plaza.y) < plaza.r + r + 3) return true;
     if (station && (station.building.contains(x, y, r + 3) || station.platform.contains(x, y, r + 3))) return true;
-    if (harbor && harbor.basin.contains(x, y, r + 12)) return true;
-    if (stadium && stadium.area.contains(x, y, r + 3)) return true;
+    if (harbor?.basin.contains(x, y, r + 12)) return true;
+    if (stadium?.area.contains(x, y, r + 3)) return true;
     return false;
   };
 }
@@ -300,19 +300,24 @@ function markQuays(river: River, urbanity: Urbanity, salt: number) {
   });
 }
 
+/**
+ * Centre of window i of n across a building side of the given size: the
+ * windows span the side minus a 3 px margin; a single one sits in the middle.
+ */
+function windowOffset(i: number, n: number, size: number): number {
+  return n > 1 ? -size / 2 + 3 + (i * (size - 6)) / (n - 1) : 0;
+}
+
 /** A grid of windows inside a building, about half of them lit. */
 function litWindows(b: Building, rng: Rng): Point[] {
   const { w, h } = b;
   const windows: Point[] = [];
   const cols = Math.max(1, Math.floor((w - 3) / 5));
   const rows = Math.max(1, Math.floor((h - 3) / 6));
-  // Window centres span the building minus a 3 px margin; one column/row sits in the middle.
-  const pos = (i: number, n: number, size: number) =>
-    n > 1 ? -size / 2 + 3 + (i * (size - 6)) / (n - 1) : 0;
   for (let c = 0; c < cols; c++) {
     for (let r = 0; r < rows; r++) {
-      const x = pos(c, cols, w);
-      const y = pos(r, rows, h);
+      const x = windowOffset(c, cols, w);
+      const y = windowOffset(r, rows, h);
       // No windows in a courtyard or a garden.
       if (rng() < 0.5 && b.isRoof(x, y) && b.isRoof(x + 1.5, y + 1.5) && b.isRoof(x - 1.5, y - 1.5)) {
         windows.push({ x, y });

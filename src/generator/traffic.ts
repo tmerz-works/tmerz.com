@@ -31,7 +31,7 @@ export class Traffic {
   vehicles: Vehicle[] = [];
   /** Share of the fleet that is driving, 0..1. */
   share = 1;
-  private links = new Map<RoadNode, number[]>();
+  private readonly links = new Map<RoadNode, number[]>();
 
   private readonly roads: Road[];
   private readonly rng: Rng;

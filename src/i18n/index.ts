@@ -4,7 +4,7 @@
  * The switch (S or the button) stores the choice. index.html applies the
  * same rule to <html lang> in an inline script before the first paint.
  */
-import { STRINGS, type Lang, type StringKey } from "./strings";
+import { isStringKey, STRINGS, type Lang, type StringKey } from "./strings";
 
 export type { Lang, StringKey };
 
@@ -34,6 +34,8 @@ function storedChoice(): string | null {
 
 function browserLanguages(): readonly string[] {
   if (typeof navigator === "undefined") return [];
+  // Typed as always present, but missing outside browsers (e.g. in tests).
+  // oxlint-disable-next-line typescript/no-unnecessary-condition
   return navigator.languages?.length ? navigator.languages : [navigator.language];
 }
 
@@ -64,7 +66,8 @@ export function applyDocumentTexts() {
   document.title = t("meta.title");
   document.querySelector('meta[name="description"]')?.setAttribute("content", t("meta.description"));
   document.querySelectorAll<HTMLElement>("[data-i18n]").forEach((el) => {
-    el.textContent = t(el.dataset.i18n as StringKey);
+    const key = el.dataset.i18n;
+    if (key && isStringKey(key)) el.textContent = t(key);
   });
 }
 

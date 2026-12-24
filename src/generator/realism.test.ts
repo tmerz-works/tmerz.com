@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, test } from "vite-plus/test";
 import { labelVisible, scaleBarMetres } from "../render/draw";
 import { boatPosition, generateCity, stepCity, trainCars, type City } from "./city";
 import { CFG } from "./config";
@@ -19,6 +19,15 @@ const all = [...desktop, ...mobile];
 const desktopCities = desktop.map(([, c]) => c);
 
 /** District around a point: that of the nearest building (the salt is internal). */
+/** Share of cars on the road at a time of day (on a fixed date). */
+function shareAt(h: number, m = 0): number {
+  return trafficShare(new Date(2026, 11, 23, h, m));
+}
+
+function avg(list: number[]): number {
+  return list.reduce((a, b) => a + b, 0) / list.length;
+}
+
 function districtOf(city: City, x: number, y: number) {
   let best = city.buildings[0]!;
   let bestD = Infinity;
@@ -260,12 +269,18 @@ describe("#120 greenery", () => {
   });
 
   test.each(all)("%s: fields keep clear of streets, water and lots", (_n, city) => {
+    const bad: string[] = [];
     city.fields.forEach((f, i) => {
-      expect(f.overlapsRoad(city.roadIndex)).toBe(false);
-      expect(city.river.isNear(f.x, f.y, f.radius)).toBe(false);
-      for (const b of city.buildings) expect(f.overlaps(b, 2)).toBe(false);
-      for (const other of city.fields.slice(i + 1)) expect(f.overlaps(other, 3)).toBe(false);
+      if (f.overlapsRoad(city.roadIndex)) bad.push(`field ${i} on a road`);
+      if (city.river.isNear(f.x, f.y, f.radius)) bad.push(`field ${i} at the river`);
+      city.buildings.forEach((b, j) => {
+        if (f.overlaps(b, 2)) bad.push(`field ${i} on building ${j}`);
+      });
+      city.fields.forEach((other, j) => {
+        if (j > i && f.overlaps(other, 3)) bad.push(`fields ${i} and ${j} overlap`);
+      });
     });
+    expect(bad).toEqual([]);
   });
 });
 
@@ -313,15 +328,14 @@ describe("#121 traffic", () => {
   });
 
   test("rush hours are busy, nights are quiet", () => {
-    const at = (h: number, m = 0) => trafficShare(new Date(2026, 11, 23, h, m));
-    expect(at(8)).toBe(1);
-    expect(at(17, 0)).toBe(1);
-    expect(at(3)).toBeLessThan(0.2);
-    expect(at(12)).toBeGreaterThan(at(3));
-    expect(at(12)).toBeLessThan(at(8));
+    expect(shareAt(8)).toBe(1);
+    expect(shareAt(17, 0)).toBe(1);
+    expect(shareAt(3)).toBeLessThan(0.2);
+    expect(shareAt(12)).toBeGreaterThan(shareAt(3));
+    expect(shareAt(12)).toBeLessThan(shareAt(8));
     for (let h = 0; h < 24; h++) {
-      expect(at(h, 30)).toBeGreaterThan(0);
-      expect(at(h, 30)).toBeLessThanOrEqual(1);
+      expect(shareAt(h, 30)).toBeGreaterThan(0);
+      expect(shareAt(h, 30)).toBeLessThanOrEqual(1);
     }
   });
 
@@ -408,7 +422,6 @@ describe("old town lanes", () => {
         }
       }
     }
-    const avg = (l: number[]) => l.reduce((a, b) => a + b, 0) / l.length;
     expect(avg(off.oldtown)).toBeGreaterThan(avg(off.other));
   });
 });

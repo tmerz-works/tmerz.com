@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { expect, test } from "vite-plus/test";
 import { isNightTime } from "./theme";
 
 const at = (h: number, m = 0) => new Date(2026, 11, 23, h, m);

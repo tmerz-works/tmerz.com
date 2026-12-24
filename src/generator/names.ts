@@ -21,7 +21,7 @@ const RESIDENTIAL_SUFFIX = ["feld", "heim", "au", "hausen", "hof", "dorf"];
 const RIVERS = ["Ahre", "Lune", "Nette", "Selke", "Orla", "Ilse", "Wipper", "Ure", "Elsa", "Brenz"];
 
 export class Namer {
-  private used = new Set<string>();
+  private readonly used = new Set<string>();
 
   private readonly rng: Rng;
 

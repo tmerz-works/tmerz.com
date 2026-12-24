@@ -5,7 +5,7 @@ import type { Point } from "./geometry";
  * only looks at nearby cells instead of every point on the map.
  */
 export class PointIndex<T extends Point = Point> {
-  private cells = new Map<number, T[]>();
+  private readonly cells = new Map<number, T[]>();
 
   private readonly cell: number;
 

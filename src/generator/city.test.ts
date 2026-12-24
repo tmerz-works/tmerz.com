@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, test } from "vite-plus/test";
 import { generateCity, roadPermission, type City } from "./city";
 import { CFG } from "./config";
 import { dist } from "./geometry";
@@ -74,24 +74,30 @@ describe.each(cities)("%s", (_name, city) => {
   });
 
   test("buildings keep clear of roads, the river and each other", () => {
+    // Collect every violation and compare once: one expect per pair would
+    // mean millions of calls.
+    const bad: string[] = [];
     city.buildings.forEach((b, i) => {
-      expect(b.overlapsRoad(city.roadIndex)).toBe(false);
-      expect(b.overlapsRiver(city.river)).toBe(false);
-      for (const other of city.buildings.slice(i + 1)) {
-        expect(b.overlaps(other, 2)).toBe(false);
-      }
+      if (b.overlapsRoad(city.roadIndex)) bad.push(`building ${i} on a road`);
+      if (b.overlapsRiver(city.river)) bad.push(`building ${i} in the river`);
+      city.buildings.forEach((other, j) => {
+        if (j > i && b.overlaps(other, 2)) bad.push(`buildings ${i} and ${j} overlap`);
+      });
     });
+    expect(bad).toEqual([]);
   });
 
   test("parks keep clear of roads, the river, buildings and each other", () => {
+    const bad: string[] = [];
     city.parks.forEach((p, i) => {
-      expect(p.overlapsRoad(city.roadIndex)).toBe(false);
-      expect(p.overlapsRiver(city.river)).toBe(false);
-      expect(p.overlapsBuildings(city.buildings, 2)).toBe(false);
-      for (const other of city.parks.slice(i + 1)) {
-        expect(p.overlaps(other, 3)).toBe(false);
-      }
+      if (p.overlapsRoad(city.roadIndex)) bad.push(`park ${i} on a road`);
+      if (p.overlapsRiver(city.river)) bad.push(`park ${i} in the river`);
+      if (p.overlapsBuildings(city.buildings, 2)) bad.push(`park ${i} on a building`);
+      city.parks.forEach((other, j) => {
+        if (j > i && p.overlaps(other, 3)) bad.push(`parks ${i} and ${j} overlap`);
+      });
     });
+    expect(bad).toEqual([]);
   });
 });
 

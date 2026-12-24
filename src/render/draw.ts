@@ -12,6 +12,7 @@ import type { Building, Field, Park } from "../generator/lots";
 import type { River } from "../generator/river";
 import type { Road } from "../generator/roads";
 import { samplePolyline } from "../generator/spatial";
+import { context2d } from "../ui/dom";
 
 type Ctx = CanvasRenderingContext2D;
 
@@ -751,8 +752,8 @@ export interface View {
  * (water, boats, train, traffic).
  */
 export class CityRenderer {
-  private layer = document.createElement("canvas");
-  private layerCtx = this.layer.getContext("2d") as CanvasRenderingContext2D;
+  private readonly layer = document.createElement("canvas");
+  private readonly layerCtx = context2d(this.layer);
   private city: City | null = null;
   private key = "";
   private lanes: [Point[], Point[]] = [[], []];

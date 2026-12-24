@@ -99,7 +99,7 @@ export function getMainCardBounds(mapWidth: number, mapHeight: number) {
   if (!cardEl) return { centerX, centerY, radius: 340 };
 
   const rect = cardEl.getBoundingClientRect();
-  const pinEl = document.querySelector(".main .pin") as HTMLElement | null;
+  const pinEl = document.querySelector<HTMLElement>(".main .pin");
   const pinHeight = pinEl ? pinEl.offsetHeight : 60;
   const padding = 40;
   const halfW = rect.width / 2;

@@ -64,15 +64,15 @@ The Develop Branch Preview: [https://tmerz-works.github.io/tmerz.com/](https://t
 
 ## 🛠️ Technology
 
-- **Vite** - For fast development and optimized builds
-- **TypeScript** - For type-safe development
-- **Bun** - Fast JavaScript runtime and package manager
+- **Vite+** - One toolchain (`vp`): Vite for dev and build, Vitest, Oxlint, Oxfmt and the type check
+- **TypeScript** - Strict mode, including checked array access (`noUncheckedIndexedAccess`)
+- **Bun** - Package manager
 - **Canvas API** - For rendering the procedural map
 - **localStorage** - Persists an explicit theme choice
 - **CSS Custom Properties** - For theme switching and responsive design
-- **bun test** - Tests for the map generator (seeded, reproducible)
+- **Vitest** (`vp test`) - Tests for the map generator (seeded, reproducible)
 - **Lighthouse CI** - Score checks on every pull request
-- **GitHub Actions** - Automated CI (typecheck, tests, build, Lighthouse) and CD (GitHub Pages)
+- **GitHub Actions** - Automated CI (format, lint and type check, tests, build, Lighthouse) and CD (GitHub Pages)
 
 ## 🎯 Map Generation Algorithm
 
@@ -107,7 +107,8 @@ the record; no other code changes.
 
 ### Prerequisites
 
-- [Bun](https://bun.sh/) installed on your machine.
+- [Bun](https://bun.sh/) for installing packages
+- [Node.js](https://nodejs.org/) 22.18+ or 24.11+ (`.node-version` says 24); `vp` runs on Node
 
 ### Installation
 
@@ -126,11 +127,14 @@ bun run dev
 ### Build
 
 ```bash
-# Typecheck the code
-bun run typecheck
+# Format, lint and type check (vite.config.ts: fmt, lint)
+bun run check
+
+# Format and apply lint fixes
+bun run fix
 
 # Run the tests
-bun test
+bun run test
 
 # Build for production
 bun run build

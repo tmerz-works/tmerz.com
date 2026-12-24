@@ -1,12 +1,12 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, test } from "vite-plus/test";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { ICONS } from "../content/icons";
 import { iconOf, PLACES } from "../content/places";
 import { detectLanguage } from "./index";
-import { STRINGS, type StringKey } from "./strings";
+import { isStringKey, STRINGS } from "./strings";
 
-const root = join(import.meta.dir, "..", "..");
+const root = join(import.meta.dirname, "..", "..");
 
 describe("dictionaries", () => {
   test("German and English have the same keys", () => {
@@ -21,9 +21,9 @@ describe("dictionaries", () => {
     }
     // Texts that may read the same in both languages (names, loanwords).
     const same = new Set<string>(["list.title", "legend.park", "skill.apps"]);
-    const differ = Object.keys(STRINGS.en).filter(
-      (k) => !same.has(k) && STRINGS.en[k as StringKey] === STRINGS.de[k as StringKey],
-    );
+    const differ = Object.keys(STRINGS.en)
+      .filter(isStringKey)
+      .filter((k) => !same.has(k) && STRINGS.en[k] === STRINGS.de[k]);
     expect(differ).toEqual([]);
   });
 

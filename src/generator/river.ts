@@ -34,8 +34,8 @@ export class River {
   isVertical: boolean;
   island: Island | null = null;
   measure: PathMeasure;
-  private index = new PointIndex<RiverPoint>(40);
-  private maxHalf = 0;
+  private readonly index = new PointIndex<RiverPoint>(40);
+  private readonly maxHalf: number = 0;
 
   constructor(mapWidth: number, mapHeight: number, rng: Rng) {
     this.isVertical = rng() > 0.5;

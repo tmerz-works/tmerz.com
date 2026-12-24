@@ -108,3 +108,8 @@ const de: Record<StringKey, string> = {
 };
 
 export const STRINGS: Record<Lang, Record<StringKey, string>> = { en, de };
+
+/** True if `key` names a text (e.g. a data-i18n value from the HTML). */
+export function isStringKey(key: string): key is StringKey {
+  return Object.hasOwn(en, key);
+}

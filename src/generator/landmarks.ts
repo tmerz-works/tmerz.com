@@ -141,7 +141,8 @@ export function placePlaza(
   const a = (rng() < 0.5 ? 0 : Math.PI / 2) + (rng() - 0.5) * 0.3;
   const c = Math.cos(a);
   const s = Math.sin(a);
-  const at = (along: number) => ({ x: best!.x + c * along, y: best!.y + s * along });
+  const centre = best;
+  const at = (along: number) => ({ x: centre.x + c * along, y: centre.y + s * along });
   const nave = at(2);
   const transept = at(6);
   const tower = at(-15);

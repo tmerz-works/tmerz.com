@@ -38,7 +38,7 @@ export function placeMarkerPositions(
 
     for (let attempt = 0; attempt < maxAttempts && !found; attempt++) {
       const r = roads[Math.floor(rng() * roads.length)];
-      if (!r || !r.path.length) continue;
+      if (!r?.path.length) continue;
 
       const p = r.path[Math.floor(rng() * r.path.length)];
       if (

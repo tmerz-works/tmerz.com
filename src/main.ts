@@ -24,6 +24,7 @@ import { attachPointerInput } from "./input/pointer";
 import { trafficShare } from "./generator/traffic";
 import { CityRenderer } from "./render/draw";
 import { createMainCard } from "./ui/card";
+import { closestFrom, context2d, requireElement } from "./ui/dom";
 import { isMobile } from "./ui/device";
 import { openHelp, openLinkList, resetDialogs } from "./ui/dialogs";
 import { onMarkerMouseDown, syncEditMode, toggleEditMode } from "./ui/editMode";
@@ -45,13 +46,11 @@ import { onReducedMotionChange, prefersReducedMotion } from "./ui/motion";
 
 scheduleAnalytics();
 
-const canvas = document.getElementById("map") as HTMLCanvasElement;
-const ctx = canvas.getContext("2d", { alpha: true }) as CanvasRenderingContext2D;
-const markersEl = document.getElementById("markers") as HTMLElement;
+const canvas = requireElement("#map", HTMLCanvasElement);
+const ctx = context2d(canvas, { alpha: true });
+const markersEl = requireElement("#markers", HTMLElement);
 
-(document.querySelector("#year") as HTMLElement).innerText = new Date()
-  .getFullYear()
-  .toString();
+requireElement("#year", HTMLElement).innerText = new Date().getFullYear().toString();
 
 const renderer = new CityRenderer(ctx);
 let dpr = 1;
@@ -189,7 +188,7 @@ function frame(now: number) {
  * the profile card).
  */
 function revealFocusedMarker(e: FocusEvent) {
-  const marker = (e.target as HTMLElement).closest<HTMLElement>(".marker:not(.main)");
+  const marker = closestFrom(e.target, ".marker:not(.main)");
   if (!marker) return;
   const rect = marker.getBoundingClientRect();
   const margin = 40;

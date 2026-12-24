@@ -12,32 +12,33 @@ export class RoadNode {
   x: number;
   y: number;
 
-  constructor(gridX: number, gridY: number, salt: number) {
+  constructor(gridX: number, gridY: number, x: number, y: number) {
     this.gridX = gridX;
     this.gridY = gridY;
+    this.x = x;
+    this.y = y;
+  }
 
+  /** The node of grid point (gridX, gridY), displaced by noise. */
+  static grid(gridX: number, gridY: number, salt: number): RoadNode {
     const n1 = smoothNoise(gridX * 0.5, gridY * 0.5, salt);
     const n2 = smoothNoise(gridX * 0.5 + 100, gridY * 0.5 + 100, salt);
 
-    this.x = gridX * CFG.gridSize + (n1 - 0.5) * 100;
-    this.y = gridY * CFG.gridSize + (n2 - 0.5) * 100;
+    let x = gridX * CFG.gridSize + (n1 - 0.5) * 100;
+    let y = gridY * CFG.gridSize + (n2 - 0.5) * 100;
 
     // Old town: crooked lanes, so its junctions wander further off the grid.
-    if (districtAt(this.x, this.y, salt) === "oldtown") {
+    if (districtAt(x, y, salt) === "oldtown") {
       const h = (gridX * 92837111) ^ (gridY * 689287499) ^ salt;
-      this.x += (prand(h) - 0.5) * 70;
-      this.y += (prand(h + 7) - 0.5) * 70;
+      x += (prand(h) - 0.5) * 70;
+      y += (prand(h + 7) - 0.5) * 70;
     }
+    return new RoadNode(gridX, gridY, x, y);
   }
 
   /** A node at a free position, off the grid (ring road). id keeps hashes apart. */
   static at(x: number, y: number, id: number): RoadNode {
-    const n = Object.create(RoadNode.prototype) as RoadNode;
-    n.gridX = 100000 + id;
-    n.gridY = 100000 - id;
-    n.x = x;
-    n.y = y;
-    return n;
+    return new RoadNode(100000 + id, 100000 - id, x, y);
   }
 }
 

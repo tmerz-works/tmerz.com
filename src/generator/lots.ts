@@ -143,7 +143,7 @@ export class Field extends Lot {
 
 /** Lots bucketed by position, for fast overlap tests. */
 export class LotIndex<T extends Lot = Lot> {
-  private index = new PointIndex<Point & { lot: T }>(60);
+  private readonly index = new PointIndex<Point & { lot: T }>(60);
   private maxRadius = 0;
   readonly all: T[] = [];
 
