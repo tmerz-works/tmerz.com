@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test";
-import { labelVisible, scaleBarMetres } from "../render/draw";
+import { labelVisible, scaleBarMetres } from "../render/labels";
 import { generateCity, type City } from "./city";
 import { boatPosition, stepCity, trainCars } from "./motion";
 import { CFG } from "./config";
