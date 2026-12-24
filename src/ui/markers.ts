@@ -1,6 +1,8 @@
-import { ICONS, type SocialLink } from "../content/links";
+import { ICONS } from "../content/icons";
+import { iconOf, isExternal, PLACES, type Place } from "../content/places";
 import type { Point } from "../generator/geometry";
 import { dist } from "../generator/geometry";
+import { localized, t } from "../i18n";
 import { camera, worldToScreen } from "../input/camera";
 
 const DRAG_HANDLE = `
@@ -10,24 +12,43 @@ const DRAG_HANDLE = `
     </svg>
   </div>`;
 
-/** Creates a link marker at a world position. */
-export function createLinkMarker(link: SocialLink, pos: Point): HTMLElement {
-  const external = !link.url.startsWith("mailto:");
-  const label = external ? `${link.name} (opens in a new tab)` : link.name;
+/** Accessible name of a place's link, in the current language. */
+function linkLabel(place: Place): string {
+  const title = localized(place.title);
+  return isExternal(place) ? `${title} ${t("marker.newTab")}` : title;
+}
+
+/** Creates the marker of a place at a world position. */
+export function createPlaceMarker(place: Place, pos: Point): HTMLElement {
   const el = document.createElement("div");
-  el.className = "marker";
+  el.className = `marker marker-${place.kind}`;
+  el.dataset.place = place.id;
   el.dataset.worldX = pos.x.toString();
   el.dataset.worldY = pos.y.toString();
   el.innerHTML = `
     ${DRAG_HANDLE}
-    <div class="tooltip" aria-hidden="true">${link.name}</div>
-    <a href="${link.url}"${external ? ' target="_blank" rel="noopener"' : ""} aria-label="${label}">
+    <div class="tooltip" aria-hidden="true"></div>
+    <a href="${place.url}"${isExternal(place) ? ' target="_blank" rel="noopener"' : ""}>
       <div class="pin">
-        <div class="pin-icon">${ICONS[link.icon]}</div>
+        <div class="pin-icon">${ICONS[iconOf(place)]}</div>
       </div>
     </a>`;
+  labelMarker(el, place);
   positionMarker(el);
   return el;
+}
+
+function labelMarker(el: HTMLElement, place: Place) {
+  el.querySelector(".tooltip")!.textContent = localized(place.title);
+  el.querySelector("a")!.setAttribute("aria-label", linkLabel(place));
+}
+
+/** Re-labels all markers after a language switch (positions stay). */
+export function relabelMarkers(container: HTMLElement) {
+  container.querySelectorAll<HTMLElement>(".marker[data-place]").forEach((el) => {
+    const place = PLACES.find((p) => p.id === el.dataset.place);
+    if (place) labelMarker(el, place);
+  });
 }
 
 /** Places a marker element on screen from its stored world position. */
@@ -42,18 +63,14 @@ export function positionMarker(el: HTMLElement) {
 }
 
 export function updateMarkerPositions(container: HTMLElement) {
-  container
-    .querySelectorAll<HTMLElement>(".marker:not(.main)")
-    .forEach(positionMarker);
+  container.querySelectorAll<HTMLElement>(".marker:not(.main)").forEach(positionMarker);
 }
 
 // ---- Areas covered by UI, where markers must not be placed ----
 
 function getPinSize() {
   return (
-    parseInt(
-      getComputedStyle(document.documentElement).getPropertyValue("--pin-size").trim(),
-    ) || 68
+    parseInt(getComputedStyle(document.documentElement).getPropertyValue("--pin-size").trim()) || 68
   );
 }
 
@@ -78,13 +95,12 @@ export function getMainCardBounds(mapWidth: number, mapHeight: number) {
   if (!cardEl) return { centerX, centerY, radius: 340 };
 
   const rect = cardEl.getBoundingClientRect();
-  const pinEl = document.querySelector(".main .pin") as HTMLElement | null;
+  const pinEl = document.querySelector<HTMLElement>(".main .pin");
   const pinHeight = pinEl ? pinEl.offsetHeight : 60;
   const padding = 40;
   const halfW = rect.width / 2;
   const halfH = rect.height / 2;
-  const radius =
-    Math.max(Math.sqrt(halfW * halfW + halfH * halfH), halfH + pinHeight) + padding;
+  const radius = Math.max(Math.sqrt(halfW * halfW + halfH * halfH), halfH + pinHeight) + padding;
 
   return { centerX, centerY, radius };
 }

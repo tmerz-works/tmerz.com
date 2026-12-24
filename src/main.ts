@@ -5,8 +5,9 @@
 import "./styles.css";
 
 import { scheduleAnalytics } from "./analytics";
-import { LINKS } from "./content/links";
+import { PLACES } from "./content/places";
 import { generateCity, type City } from "./generator/city";
+import { stepCity } from "./generator/motion";
 import { CFG } from "./generator/config";
 import { placeMarkerPositions } from "./generator/markers";
 import { mulberry32, randomSeed } from "./generator/rng";
@@ -21,34 +22,31 @@ import {
 } from "./input/camera";
 import { attachKeyboard } from "./input/keyboard";
 import { attachPointerInput } from "./input/pointer";
-import { CityRenderer, stepCity } from "./render/draw";
+import { trafficShare } from "./generator/traffic";
+import { CityRenderer } from "./render/draw";
 import { createMainCard } from "./ui/card";
+import { closestFrom, context2d, requireElement } from "./ui/dom";
 import { isMobile } from "./ui/device";
-import { openHelp, openLinkList } from "./ui/dialogs";
+import { openHelp, openLinkList, resetDialogs } from "./ui/dialogs";
 import { onMarkerMouseDown, syncEditMode, toggleEditMode } from "./ui/editMode";
 import {
-  createLinkMarker,
+  createPlaceMarker,
   getMainCardBounds,
   makeExclusionTest,
+  relabelMarkers,
   updateMarkerPositions,
 } from "./ui/markers";
-import {
-  initializeTheme,
-  isDarkMode,
-  toggleMode,
-  updateToggleLabel,
-} from "./ui/theme";
+import { applyDocumentTexts, onLanguageChange, toggleLanguage } from "./i18n";
+import { initializeTheme, isDarkMode, toggleMode, updateToggleLabel } from "./ui/theme";
 import { onReducedMotionChange, prefersReducedMotion } from "./ui/motion";
 
 scheduleAnalytics();
 
-const canvas = document.getElementById("map") as HTMLCanvasElement;
-const ctx = canvas.getContext("2d", { alpha: true }) as CanvasRenderingContext2D;
-const markersEl = document.getElementById("markers") as HTMLElement;
+const canvas = requireElement("#map", HTMLCanvasElement);
+const ctx = context2d(canvas, { alpha: true });
+const markersEl = requireElement("#markers", HTMLElement);
 
-(document.querySelector("#year") as HTMLElement).innerText = new Date()
-  .getFullYear()
-  .toString();
+requireElement("#year", HTMLElement).innerText = new Date().getFullYear().toString();
 
 const renderer = new CityRenderer(ctx);
 let dpr = 1;
@@ -71,23 +69,24 @@ function resize() {
 
 const toggleEdit = () => toggleEditMode(markersEl);
 
+const cardActions = () => ({
+  onRecreate: recreate,
+  onToggleMode: toggleMode,
+  onToggleEdit: toggleEdit,
+  onShowList: openLinkList,
+  onShowHelp: openHelp,
+  onToggleLanguage: toggleLanguage,
+});
+
 function placeMarkers(seed: number) {
   markersEl.innerHTML = "";
-  markersEl.appendChild(
-    createMainCard({
-      onRecreate: recreate,
-      onToggleMode: toggleMode,
-      onToggleEdit: toggleEdit,
-      onShowList: openLinkList,
-      onShowHelp: openHelp,
-    }),
-  );
+  markersEl.appendChild(createMainCard(cardActions()));
 
   const main = getMainCardBounds(world.width, world.height);
   const anchor = { x: main.centerX, y: main.centerY };
   const positions = placeMarkerPositions({
     roads: city.roads,
-    count: LINKS.length,
+    count: PLACES.length,
     viewport: {
       minX: (world.width - window.innerWidth) / 2,
       maxX: (world.width + window.innerWidth) / 2,
@@ -103,19 +102,23 @@ function placeMarkers(seed: number) {
 
   markerPositions = [anchor];
   positions.forEach((pos, i) => {
-    if (!pos) return;
+    const place = PLACES[i];
+    if (!pos || !place) return;
     markerPositions.push(pos);
-    const el = createLinkMarker(LINKS[i], pos);
+    const el = createPlaceMarker(place, pos);
     if (!isMobile) el.addEventListener("mousedown", onMarkerMouseDown);
     markersEl.appendChild(el);
   });
 
+  // Labels keep clear of the card and the link markers.
+  renderer.setAvoid(markerPositions);
   updateToggleLabel();
   syncEditMode(markersEl);
 }
 
 function generateAll(seed = randomSeed()) {
   city = generateCity({ width: world.width, height: world.height, seed });
+  city.traffic.share = trafficShare();
   placeMarkers(seed);
 }
 
@@ -146,9 +149,7 @@ function frame(now: number) {
   updateFlight(now);
 
   const cameraMoved =
-    camera.x !== lastCamera.x ||
-    camera.y !== lastCamera.y ||
-    camera.zoom !== lastCamera.zoom;
+    camera.x !== lastCamera.x || camera.y !== lastCamera.y || camera.zoom !== lastCamera.zoom;
   if (cameraMoved) {
     Object.assign(lastCamera, camera);
     updateMarkerPositions(markersEl);
@@ -181,7 +182,7 @@ function frame(now: number) {
  * the profile card).
  */
 function revealFocusedMarker(e: FocusEvent) {
-  const marker = (e.target as HTMLElement).closest<HTMLElement>(".marker:not(.main)");
+  const marker = closestFrom(e.target, ".marker:not(.main)");
   if (!marker) return;
   const rect = marker.getBoundingClientRect();
   const margin = 40;
@@ -192,9 +193,25 @@ function revealFocusedMarker(e: FocusEvent) {
   if (dx || dy) panTo(camera.x + dx, camera.y + dy);
 }
 
+/**
+ * After a language switch: new card and dialogs, re-labelled markers. The
+ * map and the marker positions stay; focus returns to the language button.
+ */
+function relabel() {
+  const hadFocus = document.activeElement?.id === "btn-lang";
+  markersEl.querySelector(".marker.main")?.replaceWith(createMainCard(cardActions()));
+  relabelMarkers(markersEl);
+  resetDialogs();
+  updateToggleLabel();
+  syncEditMode(markersEl);
+  if (hadFocus) document.getElementById("btn-lang")?.focus();
+}
+
 // ====== INIT ======
 function init() {
   document.documentElement.classList.toggle("is-mobile", isMobile);
+  applyDocumentTexts();
+  onLanguageChange(relabel);
   initializeTheme();
   resize();
   generateAll();
@@ -207,6 +224,11 @@ function init() {
     requestRedraw();
   });
   onReducedMotionChange(requestRedraw);
+  // Rush hour and quiet nights: follow the clock while the page stays open.
+  setInterval(() => {
+    city.traffic.share = trafficShare();
+  }, 60_000);
+
   markersEl.addEventListener("focusin", revealFocusedMarker);
   attachKeyboard({
     recreate,
@@ -214,6 +236,7 @@ function init() {
     toggleEdit,
     showList: openLinkList,
     showHelp: openHelp,
+    toggleLanguage,
   });
   attachPointerInput(canvas);
 }

@@ -1,173 +1,154 @@
 <!doctype html>
 <html lang="en">
-    <head>
-        <meta charset="UTF-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <title>
-            Tobias Merz — Senior Developer & GIS / Geodata Expert / Web Mapping
-            Expert
-        </title>
-        <meta
-            name="description"
-            content="Tobias Merz — Senior Developer & GIS / Geodata / Web Mapping Expert."
-        />
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Tobias Merz — Senior Developer & GIS / Geodata Expert / Web Mapping Expert</title>
+    <meta
+      name="description"
+      content="Tobias Merz — Senior Developer & GIS / Geodata / Web Mapping Expert."
+    />
 
-        <link
-            rel="icon"
-            type="image/png"
-            href="./favicon-96x96.png"
-            sizes="96x96"
-        />
-        <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-        <link rel="shortcut icon" href="./favicon.ico" />
-        <link
-            rel="apple-touch-icon"
-            sizes="180x180"
-            href="./apple-touch-icon.png"
-        />
-        <meta
-            name="apple-mobile-web-app-title"
-            content="Tobias Merz - Homepage"
-        />
-        <link rel="manifest" href="./site.webmanifest" />
-        <script>
-            // Same rule as src/ui/theme.ts, applied before the first paint:
-            // a stored choice wins, otherwise light from 7:00 to 19:00.
-            try {
-                var c = localStorage.getItem("theme-choice");
-                var h = new Date().getHours();
-                if (c ? c === "light" : h >= 7 && h < 19) {
-                    document.documentElement.classList.add("light-mode");
-                }
-            } catch (e) {}
-        </script>
-    </head>
-    <body>
-        <div class="map-layer">
-            <canvas id="map" aria-hidden="true"></canvas>
-        </div>
+    <link rel="icon" type="image/png" href="./favicon-96x96.png" sizes="96x96" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="shortcut icon" href="./favicon.ico" />
+    <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-title" content="Tobias Merz - Homepage" />
+    <link rel="manifest" href="./site.webmanifest" />
+    <script>
+      // Same rule as src/ui/theme.ts, applied before the first paint:
+      // a stored choice wins, otherwise light from 7:00 to 19:00.
+      try {
+        var c = localStorage.getItem("theme-choice");
+        var h = new Date().getHours();
+        if (c ? c === "light" : h >= 7 && h < 19) {
+          document.documentElement.classList.add("light-mode");
+        }
+      } catch (e) {}
+      // Same rule as src/i18n/index.ts: a stored choice, else the
+      // browser's first German or English language, else English.
+      try {
+        var l = localStorage.getItem("lang-choice");
+        if (l !== "de" && l !== "en") {
+          l = "en";
+          var langs = navigator.languages || [navigator.language];
+          for (var i = 0; i < langs.length; i++) {
+            var b = String(langs[i]).toLowerCase().split("-")[0];
+            if (b === "de" || b === "en") {
+              l = b;
+              break;
+            }
+          }
+        }
+        document.documentElement.lang = l;
+      } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <div class="map-layer">
+      <canvas id="map" aria-hidden="true"></canvas>
+    </div>
 
-        <div class="vignette"></div>
-        <div class="grain"></div>
+    <div class="vignette"></div>
+    <div class="grain"></div>
 
-        <div class="ui">
-            <div class="markers" id="markers">
-                <!-- MAIN CONTENT: available without JS -->
-                <div class="marker main" style="left: 50%; top: 50%">
-                    <div class="main-wrapper">
-                        <div class="card glass-panel" role="region" aria-label="Profile">
-                            <div class="card-inner">
-                                <h1 class="name">Tobias Merz</h1>
-                                <div class="role">
-                                    Senior Developer • GIS / Geodata • Web
-                                    Mapping
-                                </div>
-                                <p class="tagline">
-                                    Building fast, reliable web apps and mapping
-                                    experiences — from geospatial analysis to
-                                    interactive cartography.
-                                </p>
+    <div class="ui">
+      <div class="markers" id="markers">
+        <!-- MAIN CONTENT: available without JS -->
+        <div class="marker main" style="left: 50%; top: 50%">
+          <div class="main-wrapper">
+            <div class="card glass-panel" role="region" aria-label="Profile">
+              <div class="card-inner">
+                <h1 class="name">Tobias Merz</h1>
+                <div class="role">Senior Developer • GIS / Geodata • Web Mapping</div>
+                <p class="tagline">
+                  Building fast, reliable web apps and mapping experiences — from geospatial
+                  analysis to interactive cartography.
+                </p>
 
-                                <ul class="chips" aria-label="Skills">
-                                    <li class="chip">
-                                        <strong>GIS</strong> &amp; Spatial
-                                        Analysis
-                                    </li>
-                                    <li class="chip">
-                                        <strong>Web Mapping</strong>
-                                        (Vector/Tile)
-                                    </li>
-                                    <li class="chip">
-                                        <strong>OGC APIs</strong> &amp; Data
-                                        Engineering
-                                    </li>
-                                    <li class="chip">
-                                        <strong>Web Apps</strong>
-                                        (Fullstack/UX/UI)
-                                    </li>
-                                </ul>
+                <ul class="chips" aria-label="Skills">
+                  <li class="chip"><strong>GIS</strong> &amp; Spatial Analysis</li>
+                  <li class="chip">
+                    <strong>Web Mapping</strong>
+                    (Vector/Tile)
+                  </li>
+                  <li class="chip"><strong>OGC APIs</strong> &amp; Data Engineering</li>
+                  <li class="chip">
+                    <strong>Web Apps</strong>
+                    (Fullstack/UX/UI)
+                  </li>
+                </ul>
 
-                                <div class="divider"></div>
+                <div class="divider"></div>
 
-                                <div class="cta">
-                                    <a class="btn" href="mailto:info@tmerz.com">
-                                        <span>Mail</span>
-                                    </a>
+                <div class="cta">
+                  <a class="btn" href="mailto:info@tmerz.com">
+                    <span>Mail</span>
+                  </a>
 
-                                    <!-- Optional: make social links always available without JS -->
-                                    <a
-                                        class="btn"
-                                        href="https://github.com/tobi238"
-                                        target="_blank"
-                                        rel="noopener"
-                                    >
-                                        <span>GitHub</span>
-                                    </a>
-                                    <a
-                                        class="btn"
-                                        href="https://www.linkedin.com/in/tobiasmerz"
-                                        target="_blank"
-                                        rel="noopener"
-                                    >
-                                        <span>LinkedIn</span>
-                                    </a>
-                                    <a
-                                        class="btn"
-                                        href="https://www.xing.com/profile/Tobias_Merz14/cv"
-                                        target="_blank"
-                                        rel="noopener"
-                                    >
-                                        <span>Xing</span>
-                                    </a>
-                                </div>
-
-                                <noscript>
-                                    <div class="footer-note warning">
-                                        JavaScript is disabled — the interactive
-                                        map is unavailable, but you can still
-                                        use the links above.
-                                    </div>
-                                </noscript>
-
-                                <div class="footer-note">
-                                    Tip: Hover markers to reveal labels. The
-                                    city regenerates on each load.
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+                  <!-- Optional: make social links always available without JS -->
+                  <a class="btn" href="https://github.com/tobi238" target="_blank" rel="noopener">
+                    <span>GitHub</span>
+                  </a>
+                  <a
+                    class="btn"
+                    href="https://www.linkedin.com/in/tobiasmerz"
+                    target="_blank"
+                    rel="noopener"
+                  >
+                    <span>LinkedIn</span>
+                  </a>
+                  <a
+                    class="btn"
+                    href="https://www.xing.com/profile/Tobias_Merz14/cv"
+                    target="_blank"
+                    rel="noopener"
+                  >
+                    <span>Xing</span>
+                  </a>
                 </div>
-                <!-- /MAIN CONTENT -->
-            </div>
 
-            <div
-                class="legend glass-panel"
-                role="group"
-                aria-labelledby="legend-title"
-            >
-                <div class="legend-title" id="legend-title">Legend</div>
-                <div class="legend-grid">
-                    <div class="legend-item">
-                        <span class="swatch street"></span><span>Street</span>
-                    </div>
-                    <div class="legend-item">
-                        <span class="swatch building"></span
-                        ><span>Building</span>
-                    </div>
-                    <div class="legend-item">
-                        <span class="swatch park"></span><span>Park</span>
-                    </div>
-                    <div class="legend-item">
-                        <span class="swatch river"></span><span>River</span>
-                    </div>
+                <noscript>
+                  <div class="footer-note warning">
+                    JavaScript is disabled — the interactive map is unavailable, but you can still
+                    use the links above.
+                  </div>
+                </noscript>
+
+                <div class="footer-note">
+                  Tip: Hover markers to reveal labels. The city regenerates on each load.
                 </div>
+              </div>
             </div>
-
-            <div class="copyright glass-panel">
-                © <span id="year">2026</span> Tobias Merz. All rights reserved.
-            </div>
+          </div>
         </div>
+        <!-- /MAIN CONTENT -->
+      </div>
 
-        <script type="module" src="./src/main.ts"></script>
-    </body>
+      <div class="legend glass-panel" role="group" aria-labelledby="legend-title">
+        <div class="legend-title" id="legend-title" data-i18n="legend.title">Legend</div>
+        <div class="legend-grid">
+          <div class="legend-item">
+            <span class="swatch street"></span><span data-i18n="legend.street">Street</span>
+          </div>
+          <div class="legend-item">
+            <span class="swatch building"></span><span data-i18n="legend.building">Building</span>
+          </div>
+          <div class="legend-item">
+            <span class="swatch park"></span><span data-i18n="legend.park">Park</span>
+          </div>
+          <div class="legend-item">
+            <span class="swatch river"></span><span data-i18n="legend.river">River</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="copyright glass-panel">
+        © <span id="year">2026</span>
+        <span data-i18n="footer.rights">Tobias Merz. All rights reserved.</span>
+      </div>
+    </div>
+
+    <script type="module" src="./src/main.ts"></script>
+  </body>
 </html>

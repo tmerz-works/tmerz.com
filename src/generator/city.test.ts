@@ -1,5 +1,6 @@
-import { describe, expect, test } from "bun:test";
-import { generateCity, roadPermission, type City } from "./city";
+import { describe, expect, test } from "vite-plus/test";
+import { generateCity, type City } from "./city";
+import { roadPermission } from "./network";
 import { CFG } from "./config";
 import { dist } from "./geometry";
 import { placeMarkerPositions } from "./markers";
@@ -25,9 +26,15 @@ for (const size of SIZES) {
 function snapshot(city: City) {
   return JSON.stringify({
     river: city.river.points,
-    roads: city.roads.map((r) => [r.type, r.path, r.dots]),
+    roads: city.roads.map((r) => [r.type, r.path]),
     buildings: city.buildings,
     parks: city.parks,
+    fields: city.fields,
+    trees: city.trees,
+    railway: city.railway.points,
+    landmarks: [city.plaza, city.harbor, city.stadium],
+    labels: city.labels,
+    traffic: city.traffic.vehicles,
   });
 }
 
@@ -60,33 +67,38 @@ describe.each(cities)("%s", (_name, city) => {
       expect(crosses).toBe(road.isBridge);
       if (road.isBridge) {
         expect(road.type).toBe("major");
-        const clear = river.width / 2 + CFG.riverRoadClearance;
-        expect(river.isNear(road.a.x, road.a.y, clear)).toBe(false);
-        expect(river.isNear(road.b.x, road.b.y, clear)).toBe(false);
+        expect(river.isNear(road.a.x, road.a.y, CFG.riverRoadClearance)).toBe(false);
+        expect(river.isNear(road.b.x, road.b.y, CFG.riverRoadClearance)).toBe(false);
       }
       expect(roadPermission(river, road.a, road.b, road.type)).not.toBeNull();
     }
   });
 
   test("buildings keep clear of roads, the river and each other", () => {
+    // Collect every violation and compare once: one expect per pair would
+    // mean millions of calls.
+    const bad: string[] = [];
     city.buildings.forEach((b, i) => {
-      expect(b.overlapsRoad(city.roads)).toBe(false);
-      expect(b.overlapsRiver(city.river)).toBe(false);
-      for (let j = i + 1; j < city.buildings.length; j++) {
-        expect(b.overlaps(city.buildings[j], 2)).toBe(false);
-      }
+      if (b.overlapsRoad(city.roadIndex)) bad.push(`building ${i} on a road`);
+      if (b.overlapsRiver(city.river)) bad.push(`building ${i} in the river`);
+      city.buildings.forEach((other, j) => {
+        if (j > i && b.overlaps(other, 2)) bad.push(`buildings ${i} and ${j} overlap`);
+      });
     });
+    expect(bad).toEqual([]);
   });
 
   test("parks keep clear of roads, the river, buildings and each other", () => {
+    const bad: string[] = [];
     city.parks.forEach((p, i) => {
-      expect(p.overlapsRoad(city.roads)).toBe(false);
-      expect(p.overlapsRiver(city.river)).toBe(false);
-      expect(p.overlapsBuildings(city.buildings)).toBe(false);
-      for (let j = i + 1; j < city.parks.length; j++) {
-        expect(p.overlaps(city.parks[j], 3)).toBe(false);
-      }
+      if (p.overlapsRoad(city.roadIndex)) bad.push(`park ${i} on a road`);
+      if (p.overlapsRiver(city.river)) bad.push(`park ${i} in the river`);
+      if (p.overlapsBuildings(city.buildings, 2)) bad.push(`park ${i} on a building`);
+      city.parks.forEach((other, j) => {
+        if (j > i && p.overlaps(other, 3)) bad.push(`parks ${i} and ${j} overlap`);
+      });
     });
+    expect(bad).toEqual([]);
   });
 });
 
@@ -118,11 +130,9 @@ describe("marker placement", () => {
       expect(placed.length).toBeGreaterThanOrEqual(3);
 
       const all = [anchor, ...placed];
-      for (let i = 0; i < all.length; i++) {
-        for (let j = i + 1; j < all.length; j++) {
-          expect(dist(all[i].x, all[i].y, all[j].x, all[j].y)).toBeGreaterThanOrEqual(
-            CFG.markerMinDistance,
-          );
+      for (const [i, p] of all.entries()) {
+        for (const q of all.slice(i + 1)) {
+          expect(dist(p.x, p.y, q.x, q.y)).toBeGreaterThanOrEqual(CFG.markerMinDistance);
         }
       }
       for (const p of placed) {
@@ -145,11 +155,17 @@ describe("districts", () => {
   });
 
   test("industrial halls are larger than homes, old-town houses smaller", () => {
+    // Compare simple blocks; courtyard blocks and houses with gardens have their own sizes.
     const area: Record<string, number[]> = {};
     for (const c of desktop) {
-      for (const b of c.buildings) (area[b.district] ??= []).push(b.w * b.h);
+      for (const b of c.buildings) {
+        if (b.kind === "plain" || b.kind === "hall") (area[b.district] ??= []).push(b.w * b.h);
+      }
     }
-    const avg = (k: string) => area[k].reduce((a, b) => a + b, 0) / area[k].length;
+    const avg = (k: string) => {
+      const list = area[k] ?? [];
+      return list.reduce((a, b) => a + b, 0) / list.length;
+    };
     expect(avg("industrial")).toBeGreaterThan(avg("residential"));
     expect(avg("residential")).toBeGreaterThan(avg("oldtown"));
   });
@@ -162,9 +178,12 @@ describe.each(cities)("night details: %s", (_name, city) => {
     for (const lamp of city.lamps) {
       const nearest = Math.min(
         ...majors.map((r) => {
-          const [a, b] = [r.path[0], r.path[r.path.length - 1]];
+          const { a, b } = r;
           const len2 = (b.x - a.x) ** 2 + (b.y - a.y) ** 2;
-          const t = Math.max(0, Math.min(1, ((lamp.x - a.x) * (b.x - a.x) + (lamp.y - a.y) * (b.y - a.y)) / len2));
+          const t = Math.max(
+            0,
+            Math.min(1, ((lamp.x - a.x) * (b.x - a.x) + (lamp.y - a.y) * (b.y - a.y)) / len2),
+          );
           return dist(lamp.x, lamp.y, a.x + t * (b.x - a.x), a.y + t * (b.y - a.y));
         }),
       );
@@ -179,6 +198,8 @@ describe.each(cities)("night details: %s", (_name, city) => {
       for (const w of b.windows) {
         expect(Math.abs(w.x)).toBeLessThanOrEqual(b.w / 2);
         expect(Math.abs(w.y)).toBeLessThanOrEqual(b.h / 2);
+        // Not in a courtyard or a garden
+        expect(b.isRoof(w.x, w.y)).toBe(true);
       }
     }
   });

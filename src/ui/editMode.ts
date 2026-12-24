@@ -1,7 +1,9 @@
 /** Desktop-only mode for dragging link markers around. */
+import { t } from "../i18n";
 import { camera } from "../input/camera";
 import { isDarkMode } from "./theme";
 import { isMobile } from "./device";
+import { closestFrom, findElement } from "./dom";
 import { positionMarker } from "./markers";
 
 let editing = false;
@@ -22,17 +24,13 @@ export function toggleEditMode(container: HTMLElement) {
 /** Applies the current edit state to the button and markers (e.g. after a rebuild). */
 export function syncEditMode(container: HTMLElement) {
   const label = document.getElementById("edit-mode-text");
-  const btn = document.getElementById("btn-edit-mode") as HTMLButtonElement | null;
-  if (label) label.textContent = editing ? "Done Editing" : "Edit Markers";
+  const btn = findElement("#btn-edit-mode", HTMLButtonElement);
+  if (label) label.textContent = t(editing ? "card.editDone" : "card.edit");
   if (btn) {
     btn.setAttribute("aria-pressed", String(editing));
     if (editing) {
-      btn.style.background = isDarkMode()
-        ? "rgba(101, 245, 255, 0.15)"
-        : "rgba(80, 150, 255, 0.2)";
-      btn.style.borderColor = isDarkMode()
-        ? "rgba(101, 245, 255, 0.4)"
-        : "rgba(80, 150, 255, 0.5)";
+      btn.style.background = isDarkMode() ? "rgba(101, 245, 255, 0.15)" : "rgba(80, 150, 255, 0.2)";
+      btn.style.borderColor = isDarkMode() ? "rgba(101, 245, 255, 0.4)" : "rgba(80, 150, 255, 0.5)";
     } else {
       btn.style.background = "";
       btn.style.borderColor = "";
@@ -47,9 +45,7 @@ export function syncEditMode(container: HTMLElement) {
 /** Attach to each link marker (desktop only). */
 export function onMarkerMouseDown(e: MouseEvent) {
   if (!editing || isMobile) return;
-  const marker = (e.target as HTMLElement).closest(
-    ".marker:not(.main)",
-  ) as HTMLElement | null;
+  const marker = closestFrom(e.target, ".marker:not(.main)");
   if (!marker) return;
 
   // Stop link navigation and text selection

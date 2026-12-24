@@ -1,9 +1,5 @@
 /** Mouse, wheel and touch input for panning and zooming the map. */
-import {
-  isDraggingMarker,
-  onMarkerMouseMove,
-  onMarkerMouseUp,
-} from "../ui/editMode";
+import { isDraggingMarker, onMarkerMouseMove, onMarkerMouseUp } from "../ui/editMode";
 import { camera, panTo, stopFlight, zoomAt } from "./camera";
 
 let isPanning = false;
@@ -39,10 +35,7 @@ export function attachPointerInput(canvas: HTMLCanvasElement) {
       return;
     }
     if (!isPanning) return;
-    panTo(
-      cameraStart.x + e.clientX - dragStart.x,
-      cameraStart.y + e.clientY - dragStart.y,
-    );
+    panTo(cameraStart.x + e.clientX - dragStart.x, cameraStart.y + e.clientY - dragStart.y);
   });
 
   window.addEventListener("mouseup", () => {
@@ -65,12 +58,13 @@ export function attachPointerInput(canvas: HTMLCanvasElement) {
     "touchstart",
     (e) => {
       if (e.target !== canvas) return;
-      if (e.touches.length === 2) {
+      const [t0, t1] = [e.touches[0], e.touches[1]];
+      if (e.touches.length === 2 && t0 && t1) {
         stopFlight();
         isPanning = false;
-        lastPinchDistance = pinchDistance(e.touches[0], e.touches[1]);
-      } else if (e.touches.length === 1) {
-        beginPan(e.touches[0].clientX, e.touches[0].clientY);
+        lastPinchDistance = pinchDistance(t0, t1);
+      } else if (e.touches.length === 1 && t0) {
+        beginPan(t0.clientX, t0.clientY);
       }
     },
     { passive: false },
@@ -79,22 +73,20 @@ export function attachPointerInput(canvas: HTMLCanvasElement) {
   canvas.addEventListener(
     "touchmove",
     (e) => {
-      if (e.touches.length === 2) {
+      const [t0, t1] = [e.touches[0], e.touches[1]];
+      if (e.touches.length === 2 && t0 && t1) {
         e.preventDefault();
-        const d = pinchDistance(e.touches[0], e.touches[1]);
+        const d = pinchDistance(t0, t1);
         if (lastPinchDistance > 0) {
           const rect = canvas.getBoundingClientRect();
-          const cx = (e.touches[0].clientX + e.touches[1].clientX) / 2 - rect.left;
-          const cy = (e.touches[0].clientY + e.touches[1].clientY) / 2 - rect.top;
+          const cx = (t0.clientX + t1.clientX) / 2 - rect.left;
+          const cy = (t0.clientY + t1.clientY) / 2 - rect.top;
           zoomAt(cx, cy, d / lastPinchDistance);
         }
         lastPinchDistance = d;
-      } else if (e.touches.length === 1 && isPanning) {
+      } else if (e.touches.length === 1 && t0 && isPanning) {
         e.preventDefault();
-        panTo(
-          cameraStart.x + e.touches[0].clientX - dragStart.x,
-          cameraStart.y + e.touches[0].clientY - dragStart.y,
-        );
+        panTo(cameraStart.x + t0.clientX - dragStart.x, cameraStart.y + t0.clientY - dragStart.y);
       }
     },
     { passive: false },

@@ -21,23 +21,18 @@ export function dist(ax: number, ay: number, bx: number, by: number): number {
 }
 
 /** Axis-aligned bounds of a rectangle centred on (x, y) and rotated by a. */
-export function rotatedRectBounds(
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  a: number,
-): Bounds {
+export function rotatedRectBounds(x: number, y: number, w: number, h: number, a: number): Bounds {
   const c = Math.cos(a);
   const s = Math.sin(a);
   const xs: number[] = [];
   const ys: number[] = [];
-  for (const [px, py] of [
+  const corners: Array<[number, number]> = [
     [-w / 2, -h / 2],
     [w / 2, -h / 2],
     [w / 2, h / 2],
     [-w / 2, h / 2],
-  ]) {
+  ];
+  for (const [px, py] of corners) {
     xs.push(x + px * c - py * s);
     ys.push(y + px * s + py * c);
   }

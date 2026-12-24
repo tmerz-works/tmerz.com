@@ -7,6 +7,7 @@ export interface KeyActions {
   toggleEdit: () => void;
   showList: () => void;
   showHelp: () => void;
+  toggleLanguage: () => void;
 }
 
 const PAN_STEP = 80;
@@ -19,8 +20,11 @@ export function attachKeyboard(actions: KeyActions) {
   window.addEventListener("keydown", (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
     if (isDialogOpen()) return;
-    const target = e.target as HTMLElement | null;
-    if (target?.closest("input, textarea, select, [contenteditable]")) return;
+    if (
+      e.target instanceof Element &&
+      e.target.closest("input, textarea, select, [contenteditable]")
+    )
+      return;
 
     const cx = window.innerWidth / 2;
     const cy = window.innerHeight / 2;
@@ -63,6 +67,9 @@ export function attachKeyboard(actions: KeyActions) {
             break;
           case "l":
             actions.showList();
+            break;
+          case "s":
+            actions.toggleLanguage();
             break;
           default:
             handled = false;
