@@ -102,9 +102,7 @@ export class Traffic {
       const node = v.forward ? road.b : road.a;
       const options = this.roadsAt(node);
       const onward = options.filter((i) => i !== v.road);
-      const next = onward.length
-        ? onward[Math.floor(this.rng() * onward.length)]!
-        : v.road; // dead end: turn around
+      const next = onward.length ? onward[Math.floor(this.rng() * onward.length)]! : v.road; // dead end: turn around
       const nr = this.roads[next]!;
       v.road = next;
       v.forward = nr.a === node;

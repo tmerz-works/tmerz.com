@@ -103,7 +103,16 @@ export function generateCity({ width, height, seed }: CityOptions): City {
 
   const harbor = placeHarbor(river, roadIndex, railway, plaza, width, height, salt, rng);
   const stadium = placeStadium(
-    width, height, CFG.gridSize, roadIndex, river, railway, harbor, plaza, urbanity, rng,
+    width,
+    height,
+    CFG.gridSize,
+    roadIndex,
+    river,
+    railway,
+    harbor,
+    plaza,
+    urbanity,
+    rng,
   );
   const blocked = makeBlockedTest(railway, plaza, harbor, stadium);
   markQuays(river, urbanity, salt);
@@ -115,11 +124,24 @@ export function generateCity({ width, height, seed }: CityOptions): City {
   const trees = generateTrees(roads, roadIndex, river, lots, blocked, urbanity, salt);
   const lamps = generateLamps(roads);
   const labels = generateLabels(
-    width, height, roads, river, plaza, urbanity, salt, new Namer(mulberry32(seed ^ 0x51ed270b)),
+    width,
+    height,
+    roads,
+    river,
+    plaza,
+    urbanity,
+    salt,
+    new Namer(mulberry32(seed ^ 0x51ed270b)),
   );
 
   const traffic = new Traffic(roads, rng);
-  const train: Train = { s: rng() * railway.measure.total, v: 0.075, dwell: 0, cars: 5, served: false };
+  const train: Train = {
+    s: rng() * railway.measure.total,
+    v: 0.075,
+    dwell: 0,
+    cars: 5,
+    served: false,
+  };
   const boats: Boat[] = [];
   const boatCount = Math.max(2, Math.floor(river.measure.total / 520));
   for (let i = 0; i < boatCount; i++) {
@@ -132,8 +154,26 @@ export function generateCity({ width, height, seed }: CityOptions): City {
   }
 
   return {
-    seed, width, height, river, roads, buildings, parks, fields, trees, lamps,
-    railway, plaza, harbor, stadium, labels, traffic, train, boats, roadIndex, urbanity,
+    seed,
+    width,
+    height,
+    river,
+    roads,
+    buildings,
+    parks,
+    fields,
+    trees,
+    lamps,
+    railway,
+    plaza,
+    harbor,
+    stadium,
+    labels,
+    traffic,
+    train,
+    boats,
+    roadIndex,
+    urbanity,
   };
 }
 
@@ -152,10 +192,7 @@ function gridSize(width: number, height: number) {
 }
 
 function isMajorCell(gx: number, gy: number) {
-  return (
-    Math.abs(gx % CFG.majorSpacing) === 0 ||
-    Math.abs(gy % CFG.majorSpacing) === 0
-  );
+  return Math.abs(gx % CFG.majorSpacing) === 0 || Math.abs(gy % CFG.majorSpacing) === 0;
 }
 
 /**
@@ -285,7 +322,11 @@ function makeBlockedTest(
   return (x, y, r) => {
     if (railway.index.anyWithin(x, y, r + RAIL_HALF + 3)) return true;
     if (plaza && Math.hypot(x - plaza.x, y - plaza.y) < plaza.r + r + 3) return true;
-    if (station && (station.building.contains(x, y, r + 3) || station.platform.contains(x, y, r + 3))) return true;
+    if (
+      station &&
+      (station.building.contains(x, y, r + 3) || station.platform.contains(x, y, r + 3))
+    )
+      return true;
     if (harbor?.basin.contains(x, y, r + 12)) return true;
     if (stadium?.area.contains(x, y, r + 3)) return true;
     return false;
@@ -319,7 +360,12 @@ function litWindows(b: Building, rng: Rng): Point[] {
       const x = windowOffset(c, cols, w);
       const y = windowOffset(r, rows, h);
       // No windows in a courtyard or a garden.
-      if (rng() < 0.5 && b.isRoof(x, y) && b.isRoof(x + 1.5, y + 1.5) && b.isRoof(x - 1.5, y - 1.5)) {
+      if (
+        rng() < 0.5 &&
+        b.isRoof(x, y) &&
+        b.isRoof(x + 1.5, y + 1.5) &&
+        b.isRoof(x - 1.5, y - 1.5)
+      ) {
         windows.push({ x, y });
       }
     }
@@ -652,7 +698,8 @@ function generateLabels(
       ring.push(r);
       continue;
     }
-    const key = r.a.gridY === r.b.gridY ? `h${r.a.gridY}` : r.a.gridX === r.b.gridX ? `v${r.a.gridX}` : null;
+    const key =
+      r.a.gridY === r.b.gridY ? `h${r.a.gridY}` : r.a.gridX === r.b.gridX ? `v${r.a.gridX}` : null;
     if (!key) continue;
     let list = lines.get(key);
     if (!list) lines.set(key, (list = []));
@@ -670,7 +717,13 @@ function generateLabels(
       const y = (r.a.y + r.b.y) / 2;
       if (x < 0 || y < 0 || x > width || y > height) return;
       if (river.isNear(x, y, 20)) return;
-      labels.push({ x, y, text: name, angle: readable(Math.atan2(r.b.y - r.a.y, r.b.x - r.a.x)), kind: "street" });
+      labels.push({
+        x,
+        y,
+        text: name,
+        angle: readable(Math.atan2(r.b.y - r.a.y, r.b.x - r.a.x)),
+        kind: "street",
+      });
     });
   }
   if (ring.length) {
@@ -789,7 +842,10 @@ export function boatPosition(river: River, boat: Boat): { x: number; y: number; 
   const m = river.measure;
   const p = m.at(boat.s);
   // Index of the nearest river point, for the local width and normal.
-  const i = Math.min(river.points.length - 1, Math.round((boat.s / m.total) * (river.points.length - 1)));
+  const i = Math.min(
+    river.points.length - 1,
+    Math.round((boat.s / m.total) * (river.points.length - 1)),
+  );
   const half = river.widths[i]! / 2;
   const normal = river.normals[i]!;
   let off = half * boat.lane;
@@ -844,4 +900,3 @@ export function stepCity(city: City, ms: number) {
     if (boat.s < 0) boat.s += riverLen;
   }
 }
-

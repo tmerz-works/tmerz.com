@@ -29,12 +29,8 @@ export function syncEditMode(container: HTMLElement) {
   if (btn) {
     btn.setAttribute("aria-pressed", String(editing));
     if (editing) {
-      btn.style.background = isDarkMode()
-        ? "rgba(101, 245, 255, 0.15)"
-        : "rgba(80, 150, 255, 0.2)";
-      btn.style.borderColor = isDarkMode()
-        ? "rgba(101, 245, 255, 0.4)"
-        : "rgba(80, 150, 255, 0.5)";
+      btn.style.background = isDarkMode() ? "rgba(101, 245, 255, 0.15)" : "rgba(80, 150, 255, 0.2)";
+      btn.style.borderColor = isDarkMode() ? "rgba(101, 245, 255, 0.4)" : "rgba(80, 150, 255, 0.5)";
     } else {
       btn.style.background = "";
       btn.style.borderColor = "";

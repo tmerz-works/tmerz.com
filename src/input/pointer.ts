@@ -1,9 +1,5 @@
 /** Mouse, wheel and touch input for panning and zooming the map. */
-import {
-  isDraggingMarker,
-  onMarkerMouseMove,
-  onMarkerMouseUp,
-} from "../ui/editMode";
+import { isDraggingMarker, onMarkerMouseMove, onMarkerMouseUp } from "../ui/editMode";
 import { camera, panTo, stopFlight, zoomAt } from "./camera";
 
 let isPanning = false;
@@ -39,10 +35,7 @@ export function attachPointerInput(canvas: HTMLCanvasElement) {
       return;
     }
     if (!isPanning) return;
-    panTo(
-      cameraStart.x + e.clientX - dragStart.x,
-      cameraStart.y + e.clientY - dragStart.y,
-    );
+    panTo(cameraStart.x + e.clientX - dragStart.x, cameraStart.y + e.clientY - dragStart.y);
   });
 
   window.addEventListener("mouseup", () => {
@@ -93,10 +86,7 @@ export function attachPointerInput(canvas: HTMLCanvasElement) {
         lastPinchDistance = d;
       } else if (e.touches.length === 1 && t0 && isPanning) {
         e.preventDefault();
-        panTo(
-          cameraStart.x + t0.clientX - dragStart.x,
-          cameraStart.y + t0.clientY - dragStart.y,
-        );
+        panTo(cameraStart.x + t0.clientX - dragStart.x, cameraStart.y + t0.clientY - dragStart.y);
       }
     },
     { passive: false },

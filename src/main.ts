@@ -36,12 +36,7 @@ import {
   updateMarkerPositions,
 } from "./ui/markers";
 import { applyDocumentTexts, onLanguageChange, toggleLanguage } from "./i18n";
-import {
-  initializeTheme,
-  isDarkMode,
-  toggleMode,
-  updateToggleLabel,
-} from "./ui/theme";
+import { initializeTheme, isDarkMode, toggleMode, updateToggleLabel } from "./ui/theme";
 import { onReducedMotionChange, prefersReducedMotion } from "./ui/motion";
 
 scheduleAnalytics();
@@ -153,9 +148,7 @@ function frame(now: number) {
   updateFlight(now);
 
   const cameraMoved =
-    camera.x !== lastCamera.x ||
-    camera.y !== lastCamera.y ||
-    camera.zoom !== lastCamera.zoom;
+    camera.x !== lastCamera.x || camera.y !== lastCamera.y || camera.zoom !== lastCamera.zoom;
   if (cameraMoved) {
     Object.assign(lastCamera, camera);
     updateMarkerPositions(markersEl);

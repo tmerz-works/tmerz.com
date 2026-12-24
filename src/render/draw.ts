@@ -191,7 +191,9 @@ function drawBuilding(ctx: Ctx, b: Building, dark: boolean) {
   if (b.kind === "house") {
     // Garden behind the house
     const houseH = b.h * b.houseShare;
-    ctx.fillStyle = dark ? `rgba(100, 220, 150, ${b.o * 0.45})` : `rgba(90, 170, 100, ${b.o * 0.9})`;
+    ctx.fillStyle = dark
+      ? `rgba(100, 220, 150, ${b.o * 0.45})`
+      : `rgba(90, 170, 100, ${b.o * 0.9})`;
     ctx.fillRect(-hw, -hh + houseH, b.w, b.h - houseH);
     ctx.fillStyle = `rgba(${glow}, ${b.o * (dark ? 0.32 : 0.4)})`;
     ctx.fillRect(-hw - 2, -hh - 2, b.w + 4, houseH + 4);
@@ -236,8 +238,16 @@ function drawBuilding(ctx: Ctx, b: Building, dark: boolean) {
 // ----------------------------------------------------------------- water
 
 const WATER = {
-  dark: { glow: "rgba(150, 200, 255, 0.10)", body: "rgba(150, 200, 255, 0.22)", line: "rgba(255, 255, 255, 0.08)" },
-  light: { glow: "rgba(80, 130, 200, 0.25)", body: "rgba(60, 110, 180, 0.5)", line: "rgba(40, 80, 140, 0.3)" },
+  dark: {
+    glow: "rgba(150, 200, 255, 0.10)",
+    body: "rgba(150, 200, 255, 0.22)",
+    line: "rgba(255, 255, 255, 0.08)",
+  },
+  light: {
+    glow: "rgba(80, 130, 200, 0.25)",
+    body: "rgba(60, 110, 180, 0.5)",
+    line: "rgba(40, 80, 140, 0.3)",
+  },
 };
 
 function fillBanks(ctx: Ctx, river: River, grow: number) {
@@ -307,7 +317,8 @@ function drawRiver(ctx: Ctx, river: River, harbor: Harbor | null, dark: boolean)
 
   const island = river.island;
   if (island) {
-    const trace = () => ctx.ellipse(island.x, island.y, island.rx, island.ry, island.angle, 0, Math.PI * 2);
+    const trace = () =>
+      ctx.ellipse(island.x, island.y, island.rx, island.ry, island.angle, 0, Math.PI * 2);
     punch(ctx, trace);
     ctx.beginPath();
     trace();
@@ -538,7 +549,8 @@ function drawLamps(ctx: Ctx, lamps: City["lamps"]) {
 // ---------------------------------------------------------------- labels
 
 /** Labels use the plain UI font: the display font is hard to read this small. */
-const FONT = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
+const FONT =
+  'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
 
 /** Which labels show at which zoom level. */
 export function labelVisible(kind: Label["kind"], zoom: number): boolean {
@@ -548,8 +560,10 @@ export function labelVisible(kind: Label["kind"], zoom: number): boolean {
 }
 
 function labelStyle(kind: Label["kind"], zoom: number) {
-  if (kind === "district") return { size: 12, font: `${12 / zoom}px ${FONT}`, spacing: 3, upper: true };
-  if (kind === "river") return { size: 12, font: `italic ${12 / zoom}px ${FONT}`, spacing: 2, upper: false };
+  if (kind === "district")
+    return { size: 12, font: `${12 / zoom}px ${FONT}`, spacing: 3, upper: true };
+  if (kind === "river")
+    return { size: 12, font: `italic ${12 / zoom}px ${FONT}`, spacing: 2, upper: false };
   return { size: 10, font: `${10 / zoom}px ${FONT}`, spacing: 0.5, upper: false };
 }
 
@@ -573,10 +587,16 @@ function drawLabels(ctx: Ctx, labels: Label[], view: View, dark: boolean, avoid:
     ctx.strokeStyle = dark ? "rgba(6, 10, 24, 0.8)" : "rgba(255, 255, 255, 0.85)";
     ctx.fillStyle =
       kind === "river"
-        ? dark ? "rgba(170, 215, 255, 0.85)" : "rgba(30, 75, 140, 0.9)"
+        ? dark
+          ? "rgba(170, 215, 255, 0.85)"
+          : "rgba(30, 75, 140, 0.9)"
         : kind === "district"
-          ? dark ? "rgba(215, 200, 255, 0.78)" : "rgba(70, 50, 140, 0.85)"
-          : dark ? "rgba(210, 230, 255, 0.78)" : "rgba(30, 50, 90, 0.85)";
+          ? dark
+            ? "rgba(215, 200, 255, 0.78)"
+            : "rgba(70, 50, 140, 0.85)"
+          : dark
+            ? "rgba(210, 230, 255, 0.78)"
+            : "rgba(30, 50, 90, 0.85)";
 
     for (const l of labels) {
       if (l.kind !== kind) continue;
@@ -585,7 +605,12 @@ function drawLabels(ctx: Ctx, labels: Label[], view: View, dark: boolean, avoid:
       if (sx < -100 || sy < -40 || sx > view.width + 100 || sy > view.height + 40) continue;
       const text = style.upper ? l.text.toUpperCase() : l.text;
       const r = (ctx.measureText(text).width * view.zoom) / 2 + 6;
-      if (avoid.some((p) => Math.hypot(p.x * view.zoom + view.x - sx, p.y * view.zoom + view.y - sy) < r + 46)) continue;
+      if (
+        avoid.some(
+          (p) => Math.hypot(p.x * view.zoom + view.x - sx, p.y * view.zoom + view.y - sy) < r + 46,
+        )
+      )
+        continue;
       if (placed.some((p) => Math.hypot(p.x - sx, p.y - sy) < p.r + r)) continue;
       placed.push({ x: sx, y: sy, r });
       ctx.save();

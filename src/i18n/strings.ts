@@ -21,7 +21,8 @@ const en = {
   "card.editDone": "Done Editing",
   "card.toLight": "Light Mode",
   "card.toDark": "Dark Mode",
-  "card.tip": "Tip: Move and zoom around the map to explore different areas and find hidden treasures.",
+  "card.tip":
+    "Tip: Move and zoom around the map to explore different areas and find hidden treasures.",
   "card.list": "Show all links as a list",
   "card.help": "Keyboard shortcuts",
   /** The switch names the language it switches to, in that language. */
@@ -75,7 +76,8 @@ const de: Record<StringKey, string> = {
   "card.editDone": "Fertig",
   "card.toLight": "Heller Modus",
   "card.toDark": "Dunkler Modus",
-  "card.tip": "Tipp: Verschiebe und zoome die Karte, um andere Viertel zu erkunden und Verstecktes zu finden.",
+  "card.tip":
+    "Tipp: Verschiebe und zoome die Karte, um andere Viertel zu erkunden und Verstecktes zu finden.",
   "card.list": "Alle Links als Liste zeigen",
   "card.help": "Tastenkürzel",
   "card.otherLanguage": "English",

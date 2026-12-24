@@ -13,6 +13,7 @@ The Develop Branch Preview: [https://tmerz-works.github.io/tmerz.com/](https://t
 ## ✨ Features
 
 ### Interactive Map
+
 - **Procedural Generation**: Each page load generates a unique town with streets, buildings, parks, fields, a river and a railway
 - **Districts**: Old town (crooked lanes, courtyard blocks), residential areas (houses with gardens) and industry (straight streets, saw-tooth halls); buildings cast shadows
 - **Town Layout**: A market square with a church in the old town, a ring road around it, and a town that thins out into fields
@@ -25,21 +26,25 @@ The Develop Branch Preview: [https://tmerz-works.github.io/tmerz.com/](https://t
 - **Responsive Design**: Optimized for desktop, tablet, and mobile devices
 
 ### Languages
+
 - English and German; without a choice the browser's language decides
 - Switch with `S` or the button in the card; the choice is stored
 
 ### Accessibility
+
 - All links are also available as a plain list ("Show all links as a list" or `L`)
 - Full keyboard use: arrow keys, `+`/`-`, Tab through the markers, `?` for help
 - `prefers-reduced-motion` stops all animation; the canvas then only redraws on change
 
 ### Map Generation
+
 - Organic road networks with major and minor streets and a ring road
 - Meandering river of varying width that influences road placement
 - Buildings, parks, fields and trees that keep clear of streets, water and landmarks
 - Smart marker placement that avoids UI elements
 
 ### User Interface
+
 - **Dark/Light Mode**: Toggle between themes with smooth transitions
 - **Edit Mode** (Desktop only): Drag and reposition social link markers
 - **Keyboard Shortcuts**:

@@ -1,10 +1,5 @@
 import { CFG } from "./config";
-import {
-  boundsOverlap,
-  rotatedRectBounds,
-  type Bounds,
-  type Point,
-} from "./geometry";
+import { boundsOverlap, rotatedRectBounds, type Bounds, type Point } from "./geometry";
 import type { District } from "./districts";
 import type { River } from "./river";
 import { PointIndex } from "./spatial";
@@ -157,13 +152,13 @@ export class LotIndex<T extends Lot = Lot> {
   overlaps(lot: Lot, buffer: number): boolean {
     // Bounds are axis-aligned boxes: their corners reach up to √2 · radius.
     const reach = (lot.radius + this.maxRadius) * Math.SQRT2 + buffer;
-    return this.index.someWithin(lot.x, lot.y, reach, (o) =>
-      lot.overlaps(o.lot, buffer),
-    );
+    return this.index.someWithin(lot.x, lot.y, reach, (o) => lot.overlaps(o.lot, buffer));
   }
 
   /** True if (x, y) lies inside an indexed lot grown by margin. */
   covers(x: number, y: number, margin: number): boolean {
-    return this.index.someWithin(x, y, this.maxRadius + margin, (o) => o.lot.contains(x, y, margin));
+    return this.index.someWithin(x, y, this.maxRadius + margin, (o) =>
+      o.lot.contains(x, y, margin),
+    );
   }
 }

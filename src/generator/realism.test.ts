@@ -207,10 +207,14 @@ describe("#119 landmarks", () => {
   test.each(all)("%s: nothing is built on the tracks", (_n, city) => {
     const { index } = city.railway;
     for (const b of city.buildings) {
-      expect(index.someWithin(b.x, b.y, b.radius + RAIL_HALF, (q) => b.contains(q.x, q.y, RAIL_HALF))).toBe(false);
+      expect(
+        index.someWithin(b.x, b.y, b.radius + RAIL_HALF, (q) => b.contains(q.x, q.y, RAIL_HALF)),
+      ).toBe(false);
     }
     for (const p of city.parks) {
-      expect(index.someWithin(p.x, p.y, p.radius + RAIL_HALF, (q) => p.contains(q.x, q.y, RAIL_HALF))).toBe(false);
+      expect(
+        index.someWithin(p.x, p.y, p.radius + RAIL_HALF, (q) => p.contains(q.x, q.y, RAIL_HALF)),
+      ).toBe(false);
     }
   });
 
@@ -252,7 +256,8 @@ describe("#120 greenery", () => {
       expect(city.roadIndex.anyWithin(t.x, t.y, t.r + 3)).toBe(false);
       expect(city.river.isNear(t.x, t.y, t.r) && !city.river.onIsland(t.x, t.y)).toBe(false);
       for (const b of city.buildings) {
-        if (Math.hypot(b.x - t.x, b.y - t.y) < b.radius + t.r) expect(b.contains(t.x, t.y)).toBe(false);
+        if (Math.hypot(b.x - t.x, b.y - t.y) < b.radius + t.r)
+          expect(b.contains(t.x, t.y)).toBe(false);
       }
     }
   });
@@ -379,8 +384,12 @@ describe("#122 map labels", () => {
   });
 
   test("names depend on the seed", () => {
-    const a = generateCity({ width: 2880, height: 1800, seed: 1 }).labels.map((l) => l.text).join();
-    const b = generateCity({ width: 2880, height: 1800, seed: 2 }).labels.map((l) => l.text).join();
+    const a = generateCity({ width: 2880, height: 1800, seed: 1 })
+      .labels.map((l) => l.text)
+      .join();
+    const b = generateCity({ width: 2880, height: 1800, seed: 2 })
+      .labels.map((l) => l.text)
+      .join();
     expect(a).not.toBe(b);
   });
 

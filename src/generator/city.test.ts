@@ -131,9 +131,7 @@ describe("marker placement", () => {
       const all = [anchor, ...placed];
       for (const [i, p] of all.entries()) {
         for (const q of all.slice(i + 1)) {
-          expect(dist(p.x, p.y, q.x, q.y)).toBeGreaterThanOrEqual(
-            CFG.markerMinDistance,
-          );
+          expect(dist(p.x, p.y, q.x, q.y)).toBeGreaterThanOrEqual(CFG.markerMinDistance);
         }
       }
       for (const p of placed) {
@@ -181,7 +179,10 @@ describe.each(cities)("night details: %s", (_name, city) => {
         ...majors.map((r) => {
           const { a, b } = r;
           const len2 = (b.x - a.x) ** 2 + (b.y - a.y) ** 2;
-          const t = Math.max(0, Math.min(1, ((lamp.x - a.x) * (b.x - a.x) + (lamp.y - a.y) * (b.y - a.y)) / len2));
+          const t = Math.max(
+            0,
+            Math.min(1, ((lamp.x - a.x) * (b.x - a.x) + (lamp.y - a.y) * (b.y - a.y)) / len2),
+          );
           return dist(lamp.x, lamp.y, a.x + t * (b.x - a.x), a.y + t * (b.y - a.y));
         }),
       );

@@ -64,7 +64,9 @@ export function onLanguageChange(fn: () => void) {
 export function applyDocumentTexts() {
   document.documentElement.lang = lang;
   document.title = t("meta.title");
-  document.querySelector('meta[name="description"]')?.setAttribute("content", t("meta.description"));
+  document
+    .querySelector('meta[name="description"]')
+    ?.setAttribute("content", t("meta.description"));
   document.querySelectorAll<HTMLElement>("[data-i18n]").forEach((el) => {
     const key = el.dataset.i18n;
     if (key && isStringKey(key)) el.textContent = t(key);

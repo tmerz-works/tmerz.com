@@ -36,12 +36,7 @@ export const RAIL_HALF = 5;
  * A railway line across the whole map, roughly at right angles to the river
  * so it crosses it once on a bridge, off-centre so it runs past the card.
  */
-export function buildRailway(
-  width: number,
-  height: number,
-  river: River,
-  rng: Rng,
-): Railway {
+export function buildRailway(width: number, height: number, river: River, rng: Rng): Railway {
   const horizontal = river.isVertical;
   const span = horizontal ? width : height;
   const across = horizontal ? height : width;
@@ -193,7 +188,11 @@ export function placeHarbor(
     const normal = river.normals[i]!;
     const riverWidth = river.widths[i]!;
     if (p.x < 60 || p.y < 60 || p.x > width - 60 || p.y > height - 60) continue;
-    if (river.island && Math.hypot(p.x - river.island.x, p.y - river.island.y) < river.island.rx + 80) continue;
+    if (
+      river.island &&
+      Math.hypot(p.x - river.island.x, p.y - river.island.y) < river.island.rx + 80
+    )
+      continue;
     for (const side of [1, -1] as const) {
       const nx = normal.x * side;
       const ny = normal.y * side;
@@ -204,7 +203,8 @@ export function placeHarbor(
       const angle = Math.atan2(ny, nx);
       const basin = new Area(cx, cy, L, W, angle);
       if (basin.overlapsRoad(roads, 10)) continue;
-      if (railway.index.someWithin(cx, cy, basin.radius + 20, (q) => basin.contains(q.x, q.y, 14))) continue;
+      if (railway.index.someWithin(cx, cy, basin.radius + 20, (q) => basin.contains(q.x, q.y, 14)))
+        continue;
       if (plaza && Math.hypot(cx - plaza.x, cy - plaza.y) < plaza.r + basin.radius + 30) continue;
       // The far end must stay clear of the water (no cut through a meander).
       if (river.isNear(cx + nx * (L / 2), cy + ny * (L / 2), 12)) continue;
@@ -289,7 +289,12 @@ export function placeStadium(
       if (area.overlapsRoad(roads, 6)) continue;
       if (river.isNear(c.x, c.y, area.radius + 6)) continue;
       if (railway.index.anyWithin(c.x, c.y, area.radius + 12)) continue;
-      if (harbor && Math.hypot(c.x - harbor.basin.x, c.y - harbor.basin.y) < area.radius + harbor.basin.radius + 10) continue;
+      if (
+        harbor &&
+        Math.hypot(c.x - harbor.basin.x, c.y - harbor.basin.y) <
+          area.radius + harbor.basin.radius + 10
+      )
+        continue;
       if (plaza && Math.hypot(c.x - plaza.x, c.y - plaza.y) < area.radius + plaza.r + 60) continue;
       return { x: c.x, y: c.y, rx, ry, a, area };
     }
