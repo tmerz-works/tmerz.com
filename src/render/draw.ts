@@ -16,8 +16,10 @@ import { samplePolyline } from "../generator/spatial";
 type Ctx = CanvasRenderingContext2D;
 
 function tracePath(ctx: Ctx, points: Point[]) {
-  ctx.moveTo(points[0].x, points[0].y);
-  for (let i = 1; i < points.length; i++) ctx.lineTo(points[i].x, points[i].y);
+  const first = points[0];
+  if (!first) return;
+  ctx.moveTo(first.x, first.y);
+  for (let i = 1; i < points.length; i++) ctx.lineTo(points[i]!.x, points[i]!.y);
 }
 
 function strokePath(ctx: Ctx, points: Point[]) {
@@ -242,7 +244,7 @@ function fillBanks(ctx: Ctx, river: River, grow: number) {
   const right = river.bank(-1, grow);
   ctx.beginPath();
   tracePath(ctx, left);
-  for (let i = right.length - 1; i >= 0; i--) ctx.lineTo(right[i].x, right[i].y);
+  for (let i = right.length - 1; i >= 0; i--) ctx.lineTo(right[i]!.x, right[i]!.y);
   ctx.closePath();
   ctx.fill();
 }
@@ -290,10 +292,10 @@ function drawRiver(ctx: Ctx, river: River, harbor: Harbor | null, dark: boolean)
     const bank = river.bank(side, 0.5);
     ctx.beginPath();
     let open = false;
-    for (let i = 0; i < bank.length; i++) {
+    for (const [i, p] of bank.entries()) {
       if (river.quay[i]) {
-        if (open) ctx.lineTo(bank[i].x, bank[i].y);
-        else ctx.moveTo(bank[i].x, bank[i].y);
+        if (open) ctx.lineTo(p.x, p.y);
+        else ctx.moveTo(p.x, p.y);
         open = true;
       } else {
         open = false;
@@ -699,7 +701,7 @@ function drawTraffic(ctx: Ctx, city: City, dark: boolean) {
   const n = traffic.active;
   const dots: Array<Point & { r: number }> = [];
   for (let k = 0; k < n; k++) {
-    const v = traffic.vehicles[k];
+    const v = traffic.vehicles[k]!;
     const p = traffic.position(v);
     dots.push({ x: p.x, y: p.y, r: v.r });
   }
@@ -756,7 +758,11 @@ export class CityRenderer {
   private lanes: [Point[], Point[]] = [[], []];
   private avoid: Point[] = [];
 
-  constructor(private ctx: CanvasRenderingContext2D) {}
+  private readonly ctx: CanvasRenderingContext2D;
+
+  constructor(ctx: CanvasRenderingContext2D) {
+    this.ctx = ctx;
+  }
 
   /** Map points labels must keep clear of (the link markers). */
   setAvoid(points: Point[]) {

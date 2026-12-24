@@ -77,8 +77,8 @@ describe.each(cities)("%s", (_name, city) => {
     city.buildings.forEach((b, i) => {
       expect(b.overlapsRoad(city.roadIndex)).toBe(false);
       expect(b.overlapsRiver(city.river)).toBe(false);
-      for (let j = i + 1; j < city.buildings.length; j++) {
-        expect(b.overlaps(city.buildings[j], 2)).toBe(false);
+      for (const other of city.buildings.slice(i + 1)) {
+        expect(b.overlaps(other, 2)).toBe(false);
       }
     });
   });
@@ -88,8 +88,8 @@ describe.each(cities)("%s", (_name, city) => {
       expect(p.overlapsRoad(city.roadIndex)).toBe(false);
       expect(p.overlapsRiver(city.river)).toBe(false);
       expect(p.overlapsBuildings(city.buildings, 2)).toBe(false);
-      for (let j = i + 1; j < city.parks.length; j++) {
-        expect(p.overlaps(city.parks[j], 3)).toBe(false);
+      for (const other of city.parks.slice(i + 1)) {
+        expect(p.overlaps(other, 3)).toBe(false);
       }
     });
   });
@@ -123,9 +123,9 @@ describe("marker placement", () => {
       expect(placed.length).toBeGreaterThanOrEqual(3);
 
       const all = [anchor, ...placed];
-      for (let i = 0; i < all.length; i++) {
-        for (let j = i + 1; j < all.length; j++) {
-          expect(dist(all[i].x, all[i].y, all[j].x, all[j].y)).toBeGreaterThanOrEqual(
+      for (const [i, p] of all.entries()) {
+        for (const q of all.slice(i + 1)) {
+          expect(dist(p.x, p.y, q.x, q.y)).toBeGreaterThanOrEqual(
             CFG.markerMinDistance,
           );
         }
@@ -157,7 +157,10 @@ describe("districts", () => {
         if (b.kind === "plain" || b.kind === "hall") (area[b.district] ??= []).push(b.w * b.h);
       }
     }
-    const avg = (k: string) => area[k].reduce((a, b) => a + b, 0) / area[k].length;
+    const avg = (k: string) => {
+      const list = area[k] ?? [];
+      return list.reduce((a, b) => a + b, 0) / list.length;
+    };
     expect(avg("industrial")).toBeGreaterThan(avg("residential"));
     expect(avg("residential")).toBeGreaterThan(avg("oldtown"));
   });
@@ -170,7 +173,7 @@ describe.each(cities)("night details: %s", (_name, city) => {
     for (const lamp of city.lamps) {
       const nearest = Math.min(
         ...majors.map((r) => {
-          const [a, b] = [r.path[0], r.path[r.path.length - 1]];
+          const { a, b } = r;
           const len2 = (b.x - a.x) ** 2 + (b.y - a.y) ** 2;
           const t = Math.max(0, Math.min(1, ((lamp.x - a.x) * (b.x - a.x) + (lamp.y - a.y) * (b.y - a.y)) / len2));
           return dist(lamp.x, lamp.y, a.x + t * (b.x - a.x), a.y + t * (b.y - a.y));

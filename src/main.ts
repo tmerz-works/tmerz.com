@@ -107,9 +107,10 @@ function placeMarkers(seed: number) {
 
   markerPositions = [anchor];
   positions.forEach((pos, i) => {
-    if (!pos) return;
+    const place = PLACES[i];
+    if (!pos || !place) return;
     markerPositions.push(pos);
-    const el = createPlaceMarker(PLACES[i], pos);
+    const el = createPlaceMarker(place, pos);
     if (!isMobile) el.addEventListener("mousedown", onMarkerMouseDown);
     markersEl.appendChild(el);
   });

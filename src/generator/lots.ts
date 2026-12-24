@@ -82,7 +82,7 @@ export class Building extends Lot {
   /** Lit window positions (relative to the centre, unrotated) at night. */
   windows: Point[] = [];
 
-  overlapsRoad(roads: PointIndex, buffer = CFG.buildingRoadBuffer): boolean {
+  override overlapsRoad(roads: PointIndex, buffer = CFG.buildingRoadBuffer): boolean {
     return super.overlapsRoad(roads, buffer);
   }
 
@@ -116,7 +116,7 @@ export class Park extends Lot {
   /** Trees (relative to the centre, unrotated) with their radius. */
   trees: Array<Point & { r: number }> = [];
 
-  overlapsRoad(roads: PointIndex, buffer = CFG.parkRoadBuffer): boolean {
+  override overlapsRoad(roads: PointIndex, buffer = CFG.parkRoadBuffer): boolean {
     return super.overlapsRoad(roads, buffer);
   }
 
@@ -136,7 +136,7 @@ export class Field extends Lot {
   /** Direction of the furrows, relative to the field. */
   furrow = 0;
 
-  overlapsRoad(roads: PointIndex, buffer = 6): boolean {
+  override overlapsRoad(roads: PointIndex, buffer = 6): boolean {
     return super.overlapsRoad(roads, buffer);
   }
 }

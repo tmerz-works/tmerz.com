@@ -7,7 +7,11 @@ import type { Point } from "./geometry";
 export class PointIndex<T extends Point = Point> {
   private cells = new Map<number, T[]>();
 
-  constructor(private cell = 48) {}
+  private readonly cell: number;
+
+  constructor(cell = 48) {
+    this.cell = cell;
+  }
 
   private key(cx: number, cy: number) {
     // Two 16-bit halves; maps stay far below ±32k cells.
@@ -54,15 +58,16 @@ export class PointIndex<T extends Point = Point> {
 export function samplePolyline(points: Point[], step: number): Point[] {
   const out: Point[] = [];
   for (let i = 0; i < points.length - 1; i++) {
-    const a = points[i];
-    const b = points[i + 1];
+    const a = points[i]!;
+    const b = points[i + 1]!;
     const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / step));
     for (let k = 0; k < n; k++) {
       const t = k / n;
       out.push({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
     }
   }
-  if (points.length) out.push({ ...points[points.length - 1] });
+  const last = points[points.length - 1];
+  if (last) out.push({ ...last });
   return out;
 }
 
@@ -80,16 +85,19 @@ export class PathMeasure {
   readonly lengths: number[] = [0];
   readonly total: number;
 
-  constructor(readonly points: Point[]) {
+  readonly points: Point[];
+
+  constructor(points: Point[]) {
+    this.points = points;
     for (let i = 1; i < points.length; i++) {
-      const a = points[i - 1];
-      const b = points[i];
-      this.lengths.push(this.lengths[i - 1] + Math.hypot(b.x - a.x, b.y - a.y));
+      const a = points[i - 1]!;
+      const b = points[i]!;
+      this.lengths.push(this.lengths[i - 1]! + Math.hypot(b.x - a.x, b.y - a.y));
     }
     this.total = this.lengths[this.lengths.length - 1] ?? 0;
   }
 
-  /** Point and heading at distance s from the start (clamped to the path). */
+  /** Point and heading at distance s from the start (clamped to the path; the path must not be empty). */
   at(s: number): { x: number; y: number; angle: number } {
     const pts = this.points;
     const L = this.lengths;
@@ -98,13 +106,13 @@ export class PathMeasure {
     let hi = L.length - 1;
     while (hi - lo > 1) {
       const mid = (lo + hi) >> 1;
-      if (L[mid] <= d) lo = mid;
+      if (L[mid]! <= d) lo = mid;
       else hi = mid;
     }
-    const a = pts[lo];
+    const a = pts[lo]!;
     const b = pts[hi] ?? a;
-    const seg = L[hi] - L[lo] || 1;
-    const u = (d - L[lo]) / seg;
+    const seg = L[hi]! - L[lo]! || 1;
+    const u = (d - L[lo]!) / seg;
     return {
       x: a.x + (b.x - a.x) * u,
       y: a.y + (b.y - a.y) * u,

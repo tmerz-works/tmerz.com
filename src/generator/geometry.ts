@@ -32,12 +32,13 @@ export function rotatedRectBounds(
   const s = Math.sin(a);
   const xs: number[] = [];
   const ys: number[] = [];
-  for (const [px, py] of [
+  const corners: Array<[number, number]> = [
     [-w / 2, -h / 2],
     [w / 2, -h / 2],
     [w / 2, h / 2],
     [-w / 2, h / 2],
-  ]) {
+  ];
+  for (const [px, py] of corners) {
     xs.push(x + px * c - py * s);
     ys.push(y + px * s + py * c);
   }

@@ -42,6 +42,7 @@ export function placeMarkerPositions(
 
       const p = r.path[Math.floor(rng() * r.path.length)];
       if (
+        !p ||
         p.x < viewport.minX - roadMargin ||
         p.x > viewport.maxX + roadMargin ||
         p.y < viewport.minY - roadMargin ||

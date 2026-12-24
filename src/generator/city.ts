@@ -240,6 +240,14 @@ function generateRoads(
   return { roads, nodes: [...nodes.values()] };
 }
 
+/** Grid steps to the four neighbouring cells. */
+const NEIGHBOURS: ReadonlyArray<readonly [number, number]> = [
+  [1, 0],
+  [-1, 0],
+  [0, 1],
+  [0, -1],
+];
+
 /** A ring road around the old town, broken where it would run along the river. */
 function ringRoad(plaza: Plaza, width: number, height: number, river: River, salt: number): Road[] {
   const R = Math.max(200, Math.min(420, Math.min(width, height) * 0.28));
@@ -252,8 +260,8 @@ function ringRoad(plaza: Plaza, width: number, height: number, river: River, sal
   }
   const roads: Road[] = [];
   for (let i = 0; i < count; i++) {
-    const a = ring[i];
-    const b = ring[(i + 1) % count];
+    const a = ring[i]!;
+    const b = ring[(i + 1) % count]!;
     const permission = roadPermission(river, a, b, "major");
     if (!permission) continue;
     const road = new Road(a, b, "major", salt);
@@ -329,8 +337,9 @@ function generateBuildings(
   const buildings: Building[] = [];
 
   roads.forEach((road, roadIdx) => {
-    const start = road.path[0];
-    const end = road.path[road.path.length - 1];
+    // A road's path runs from node a to node b.
+    const start = road.a;
+    const end = road.b;
     const district = districtAt((start.x + end.x) / 2, (start.y + end.y) / 2, salt);
     const style = DISTRICTS[district];
     const margin = 12;
@@ -544,8 +553,7 @@ function generateTrees(
 
   roads.forEach((road, i) => {
     if (road.type !== "major" || road.isBridge) return;
-    const a = road.path[0];
-    const b = road.path[road.path.length - 1];
+    const { a, b } = road;
     const mx = (a.x + b.x) / 2;
     const my = (a.y + b.y) / 2;
     if (urbanity(mx, my) < 0.3 || districtAt(mx, my, salt) === "industrial") return;
@@ -591,8 +599,7 @@ function generateLamps(roads: Road[]): Point[] {
 
   for (const road of roads) {
     if (road.type !== "major") continue;
-    const a = road.path[0];
-    const b = road.path[road.path.length - 1];
+    const { a, b } = road;
     const len = Math.hypot(b.x - a.x, b.y - a.y);
     if (len < spacing) continue;
     const nx = -(b.y - a.y) / len;
@@ -650,7 +657,7 @@ function generateLabels(
   for (const key of keys) {
     const list = lines.get(key)!;
     list.sort((p, q) => p.a.x + p.a.y - (q.a.x + q.a.y));
-    const mid = list[Math.floor(list.length / 2)];
+    const mid = list[Math.floor(list.length / 2)]!;
     const name = namer.street(districtAt(mid.a.x, mid.a.y, salt));
     list.forEach((r, i) => {
       if (i % 3 !== 1 || r.isBridge || r.length < 100) return;
@@ -697,7 +704,7 @@ function generateLabels(
       members.push(c);
       const gx = c % cols;
       const gy = Math.floor(c / cols);
-      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      for (const [dx, dy] of NEIGHBOURS) {
         const nx = gx + dx;
         const ny = gy + dy;
         if (nx < 0 || ny < 0 || nx >= cols || ny >= rows) continue;
@@ -717,7 +724,7 @@ function generateLabels(
     sx /= members.length;
     sy /= members.length;
     // Label at the member cell closest to the centroid (stays inside the area).
-    let best = members[0];
+    let best = start;
     let bestD = Infinity;
     for (const c of members) {
       const d = Math.hypot((c % cols) + 0.5 - sx, Math.floor(c / cols) + 0.5 - sy);
@@ -729,11 +736,12 @@ function generateLabels(
     const x = ((best % cols) + 0.5) * cell;
     const y = (Math.floor(best / cols) + 0.5) * cell;
     if (urbanity(x, y) < 0.2) continue;
+    const district = type[start]!;
     const isCentre =
       !!plaza &&
-      type[start] === "oldtown" &&
+      district === "oldtown" &&
       members.includes(Math.floor(plaza.y / cell) * cols + Math.floor(plaza.x / cell));
-    labels.push({ x, y, text: namer.district(type[start], isCentre), angle: 0, kind: "district" });
+    labels.push({ x, y, text: namer.district(district, isCentre), angle: 0, kind: "district" });
   }
 
   // The river, twice along its course.
@@ -777,7 +785,8 @@ export function boatPosition(river: River, boat: Boat): { x: number; y: number; 
   const p = m.at(boat.s);
   // Index of the nearest river point, for the local width and normal.
   const i = Math.min(river.points.length - 1, Math.round((boat.s / m.total) * (river.points.length - 1)));
-  const half = river.widths[i] / 2;
+  const half = river.widths[i]! / 2;
+  const normal = river.normals[i]!;
   let off = half * boat.lane;
   const is = river.island;
   if (is) {
@@ -792,8 +801,8 @@ export function boatPosition(river: River, boat: Boat): { x: number; y: number; 
     }
   }
   return {
-    x: p.x + river.normals[i].x * off,
-    y: p.y + river.normals[i].y * off,
+    x: p.x + normal.x * off,
+    y: p.y + normal.y * off,
     angle: p.angle + (boat.v < 0 ? Math.PI : 0),
   };
 }

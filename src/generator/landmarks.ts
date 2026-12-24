@@ -187,13 +187,16 @@ export function placeHarbor(
   const W = 46;
   for (let k = 0; k < n; k += 2) {
     const i = (start + k) % n;
-    const p = river.points[i];
+    // points, normals and widths run in step along the river.
+    const p = river.points[i]!;
+    const normal = river.normals[i]!;
+    const riverWidth = river.widths[i]!;
     if (p.x < 60 || p.y < 60 || p.x > width - 60 || p.y > height - 60) continue;
     if (river.island && Math.hypot(p.x - river.island.x, p.y - river.island.y) < river.island.rx + 80) continue;
     for (const side of [1, -1] as const) {
-      const nx = river.normals[i].x * side;
-      const ny = river.normals[i].y * side;
-      const bank = river.widths[i] / 2 - 2;
+      const nx = normal.x * side;
+      const ny = normal.y * side;
+      const bank = riverWidth / 2 - 2;
       const cx = p.x + nx * (bank + L / 2);
       const cy = p.y + ny * (bank + L / 2);
       if (districtAt(cx, cy, salt) !== "industrial") continue;

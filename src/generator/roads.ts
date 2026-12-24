@@ -59,8 +59,8 @@ export class Road {
     this.type = type;
     this.makePath(salt, curveFactor);
     for (let i = 1; i < this.path.length; i++) {
-      const p = this.path[i - 1];
-      const q = this.path[i];
+      const p = this.path[i - 1]!;
+      const q = this.path[i]!;
       this.length += Math.hypot(q.x - p.x, q.y - p.y);
     }
   }
@@ -111,8 +111,8 @@ export class Road {
     const a = Math.floor(idx);
     const b = Math.min(this.path.length - 1, Math.ceil(idx));
     const u = idx - a;
-    const p1 = this.path[a];
-    const p2 = this.path[b];
+    const p1 = this.path[a]!;
+    const p2 = this.path[b]!;
     return { x: p1.x + (p2.x - p1.x) * u, y: p1.y + (p2.y - p1.y) * u };
   }
 }

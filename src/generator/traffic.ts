@@ -33,10 +33,12 @@ export class Traffic {
   share = 1;
   private links = new Map<RoadNode, number[]>();
 
-  constructor(
-    private roads: Road[],
-    private rng: Rng,
-  ) {
+  private readonly roads: Road[];
+  private readonly rng: Rng;
+
+  constructor(roads: Road[], rng: Rng) {
+    this.roads = roads;
+    this.rng = rng;
     roads.forEach((r, i) => {
       this.link(r.a, i);
       this.link(r.b, i);
@@ -46,7 +48,7 @@ export class Traffic {
     for (let k = 0; k < fleet && roads.length; k++) {
       // Main roads carry more traffic: pick them twice as often.
       let i = Math.floor(rng() * roads.length);
-      if (roads[i].type !== "major" && rng() < 0.5) i = Math.floor(rng() * roads.length);
+      if (roads[i]!.type !== "major" && rng() < 0.5) i = Math.floor(rng() * roads.length);
       this.vehicles.push({
         road: i,
         forward: rng() < 0.5,
@@ -76,7 +78,7 @@ export class Traffic {
 
   step(ms: number) {
     const n = this.active;
-    for (let k = 0; k < n; k++) this.move(this.vehicles[k], ms);
+    for (let k = 0; k < n; k++) this.move(this.vehicles[k]!, ms);
   }
 
   private move(v: Vehicle, ms: number) {
@@ -89,7 +91,7 @@ export class Traffic {
         left -= w;
         if (left <= 0) return;
       }
-      const road = this.roads[v.road];
+      const road = this.roads[v.road]!;
       const dt = (v.speed * left) / Math.max(1, road.length);
       if (v.t + dt < 1) {
         v.t += dt;
@@ -101,9 +103,9 @@ export class Traffic {
       const options = this.roadsAt(node);
       const onward = options.filter((i) => i !== v.road);
       const next = onward.length
-        ? onward[Math.floor(this.rng() * onward.length)]
+        ? onward[Math.floor(this.rng() * onward.length)]!
         : v.road; // dead end: turn around
-      const nr = this.roads[next];
+      const nr = this.roads[next]!;
       v.road = next;
       v.forward = nr.a === node;
       v.t = 0;
@@ -113,7 +115,7 @@ export class Traffic {
 
   /** Map position of a vehicle. */
   position(v: Vehicle): Point {
-    const road = this.roads[v.road];
+    const road = this.roads[v.road]!;
     return road.pointAt(v.forward ? v.t : 1 - v.t);
   }
 }
@@ -143,11 +145,11 @@ const DENSITY: Array<[number, number]> = [
 export function trafficShare(date = new Date()): number {
   const h = date.getHours() + date.getMinutes() / 60;
   for (let i = 1; i < DENSITY.length; i++) {
-    const [h1, v1] = DENSITY[i];
+    const [h1, v1] = DENSITY[i]!;
     if (h <= h1) {
-      const [h0, v0] = DENSITY[i - 1];
+      const [h0, v0] = DENSITY[i - 1]!;
       return v0 + ((v1 - v0) * (h - h0)) / (h1 - h0);
     }
   }
-  return DENSITY[0][1];
+  return DENSITY[0]![1];
 }

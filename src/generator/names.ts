@@ -23,10 +23,15 @@ const RIVERS = ["Ahre", "Lune", "Nette", "Selke", "Orla", "Ilse", "Wipper", "Ure
 export class Namer {
   private used = new Set<string>();
 
-  constructor(private rng: Rng) {}
+  private readonly rng: Rng;
+
+  constructor(rng: Rng) {
+    this.rng = rng;
+  }
 
   private pick<T>(list: T[]): T {
-    return list[Math.floor(this.rng() * list.length)];
+    // Callers only pass the non-empty name lists above.
+    return list[Math.floor(this.rng() * list.length)]!;
   }
 
   private stem(): string {
