@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vite-plus/test";
 import { labelVisible, scaleBarMetres } from "../render/draw";
-import { boatPosition, generateCity, stepCity, trainCars, type City } from "./city";
+import { generateCity, type City } from "./city";
+import { boatPosition, stepCity, trainCars } from "./motion";
 import { CFG } from "./config";
 import { RAIL_HALF } from "./landmarks";
 import { distToSegment } from "./spatial";

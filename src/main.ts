@@ -6,7 +6,8 @@ import "./styles.css";
 
 import { scheduleAnalytics } from "./analytics";
 import { PLACES } from "./content/places";
-import { generateCity, stepCity, type City } from "./generator/city";
+import { generateCity, type City } from "./generator/city";
+import { stepCity } from "./generator/motion";
 import { CFG } from "./generator/config";
 import { placeMarkerPositions } from "./generator/markers";
 import { mulberry32, randomSeed } from "./generator/rng";

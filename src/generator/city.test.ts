@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vite-plus/test";
-import { generateCity, roadPermission, type City } from "./city";
+import { generateCity, type City } from "./city";
+import { roadPermission } from "./network";
 import { CFG } from "./config";
 import { dist } from "./geometry";
 import { placeMarkerPositions } from "./markers";

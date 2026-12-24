@@ -1,10 +1,6 @@
-import {
-  boatPosition,
-  trainCars,
-  TRAIN_CAR_LENGTH,
-  type City,
-  type Label,
-} from "../generator/city";
+import type { City } from "../generator/city";
+import type { Label } from "../generator/labels";
+import { boatPosition, trainCars, TRAIN_CAR_LENGTH } from "../generator/motion";
 import type { District } from "../generator/districts";
 import type { Point } from "../generator/geometry";
 import type { Area, Harbor, Plaza, Railway, Stadium } from "../generator/landmarks";
