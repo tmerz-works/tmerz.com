@@ -3,10 +3,10 @@ export const CFG = {
   gridSize: 150,
   majorSpacing: 3,
 
-  // River
+  // River (clearances are measured from the bank)
   riverWidth: 26,
   riverRoadClearance: 22,
-  riverParallelBuffer: 30,
+  riverParallelBuffer: 17,
 
   // Road density
   majorProb: 0.92,
