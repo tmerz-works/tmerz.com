@@ -2,7 +2,7 @@ name: Deploy to GitHub Pages
 
 # develop  -> preview on GitHub Pages (built and deployed here)
 # master   -> production on Netlify (Netlify builds it itself); here it is
-#             only typechecked and built, the Pages deploy is skipped.
+#             only checked, tested and built, the Pages deploy is skipped.
 on:
   push:
     branches: [develop, master]
@@ -24,6 +24,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Setup Node (runs vp)
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
         with:
@@ -41,11 +46,12 @@ jobs:
         run: bun install --frozen-lockfile
 
       # Replaces the push-triggered run of ci.yml.
-      - name: Typecheck
-        run: bun run typecheck
+      # Format, lint and type check in one (vite.config.ts: fmt, lint).
+      - name: Check
+        run: bun run check
 
       - name: Test
-        run: bun test
+        run: bun run test
 
       - name: Setup Pages
         id: pages

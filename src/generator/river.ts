@@ -34,8 +34,8 @@ export class River {
   isVertical: boolean;
   island: Island | null = null;
   measure: PathMeasure;
-  private index = new PointIndex<RiverPoint>(40);
-  private maxHalf = 0;
+  private readonly index = new PointIndex<RiverPoint>(40);
+  private readonly maxHalf: number = 0;
 
   constructor(mapWidth: number, mapHeight: number, rng: Rng) {
     this.isVertical = rng() > 0.5;
@@ -78,26 +78,28 @@ export class River {
       for (let i = ci - half - 4; i <= ci + half + 4; i++) {
         if (i < 0 || i >= n) continue;
         const u = Math.min(1, Math.max(0, 1 - Math.abs(i - ci) / (half + 4)));
-        this.widths[i] += extra * Math.sin((u * Math.PI) / 2);
+        this.widths[i]! += extra * Math.sin((u * Math.PI) / 2);
       }
-      const a = this.points[ci - 1];
-      const b = this.points[ci + 1];
+      // n > 40 and ci lies in the middle 40 %, so ci ± 1 are valid.
+      const a = this.points[ci - 1]!;
+      const b = this.points[ci + 1]!;
+      const c = this.points[ci]!;
       this.island = {
-        x: this.points[ci].x,
-        y: this.points[ci].y,
+        x: c.x,
+        y: c.y,
         rx: half * step * 0.62,
-        ry: (this.widths[ci] - this.width) * 0.33,
+        ry: (this.widths[ci]! - this.width) * 0.33,
         angle: Math.atan2(b.y - a.y, b.x - a.x),
       };
     }
 
     for (let i = 0; i < n; i++) {
-      const a = this.points[Math.max(0, i - 1)];
-      const b = this.points[Math.min(n - 1, i + 1)];
+      const a = this.points[Math.max(0, i - 1)]!;
+      const b = this.points[Math.min(n - 1, i + 1)]!;
       const len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
       this.normals.push({ x: -(b.y - a.y) / len, y: (b.x - a.x) / len });
-      this.index.add({ ...this.points[i], i });
-      this.maxHalf = Math.max(this.maxHalf, this.widths[i] / 2);
+      this.index.add({ ...this.points[i]!, i });
+      this.maxHalf = Math.max(this.maxHalf, this.widths[i]! / 2);
     }
     this.quay = this.points.map(() => false);
     this.measure = new PathMeasure(this.points);
@@ -106,9 +108,8 @@ export class River {
   /** Distance from (px, py) to the nearest bank; negative inside the water. */
   edgeDistance(px: number, py: number): number {
     let min = Infinity;
-    for (let i = 0; i < this.points.length; i++) {
-      const p = this.points[i];
-      const d = Math.hypot(px - p.x, py - p.y) - this.widths[i] / 2;
+    for (const [i, p] of this.points.entries()) {
+      const d = Math.hypot(px - p.x, py - p.y) - this.widths[i]! / 2;
       if (d < min) min = d;
     }
     return min;
@@ -121,7 +122,7 @@ export class River {
       px,
       py,
       r,
-      (p) => Math.hypot(px - p.x, py - p.y) - this.widths[p.i] / 2 < clearance,
+      (p) => Math.hypot(px - p.x, py - p.y) - this.widths[p.i]! / 2 < clearance,
     );
   }
 
@@ -171,16 +172,18 @@ export class River {
   /** One bank as a polyline: side 1 = along the normal, -1 = opposite. */
   bank(side: 1 | -1, offset = 0): Point[] {
     return this.points.map((p, i) => {
-      const d = (this.widths[i] / 2 + offset) * side;
-      return { x: p.x + this.normals[i].x * d, y: p.y + this.normals[i].y * d };
+      const n = this.normals[i]!;
+      const d = (this.widths[i]! / 2 + offset) * side;
+      return { x: p.x + n.x * d, y: p.y + n.y * d };
     });
   }
 
   /** A line inside the water, `share` of the half-width off the centre. */
   lane(share: number): Point[] {
     return this.points.map((p, i) => {
-      const d = (this.widths[i] / 2) * share;
-      return { x: p.x + this.normals[i].x * d, y: p.y + this.normals[i].y * d };
+      const n = this.normals[i]!;
+      const d = (this.widths[i]! / 2) * share;
+      return { x: p.x + n.x * d, y: p.y + n.y * d };
     });
   }
 

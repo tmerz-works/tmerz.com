@@ -6,7 +6,8 @@ import "./styles.css";
 
 import { scheduleAnalytics } from "./analytics";
 import { PLACES } from "./content/places";
-import { generateCity, stepCity, type City } from "./generator/city";
+import { generateCity, type City } from "./generator/city";
+import { stepCity } from "./generator/motion";
 import { CFG } from "./generator/config";
 import { placeMarkerPositions } from "./generator/markers";
 import { mulberry32, randomSeed } from "./generator/rng";
@@ -24,6 +25,7 @@ import { attachPointerInput } from "./input/pointer";
 import { trafficShare } from "./generator/traffic";
 import { CityRenderer } from "./render/draw";
 import { createMainCard } from "./ui/card";
+import { closestFrom, context2d, requireElement } from "./ui/dom";
 import { isMobile } from "./ui/device";
 import { openHelp, openLinkList, resetDialogs } from "./ui/dialogs";
 import { onMarkerMouseDown, syncEditMode, toggleEditMode } from "./ui/editMode";
@@ -35,23 +37,16 @@ import {
   updateMarkerPositions,
 } from "./ui/markers";
 import { applyDocumentTexts, onLanguageChange, toggleLanguage } from "./i18n";
-import {
-  initializeTheme,
-  isDarkMode,
-  toggleMode,
-  updateToggleLabel,
-} from "./ui/theme";
+import { initializeTheme, isDarkMode, toggleMode, updateToggleLabel } from "./ui/theme";
 import { onReducedMotionChange, prefersReducedMotion } from "./ui/motion";
 
 scheduleAnalytics();
 
-const canvas = document.getElementById("map") as HTMLCanvasElement;
-const ctx = canvas.getContext("2d", { alpha: true }) as CanvasRenderingContext2D;
-const markersEl = document.getElementById("markers") as HTMLElement;
+const canvas = requireElement("#map", HTMLCanvasElement);
+const ctx = context2d(canvas, { alpha: true });
+const markersEl = requireElement("#markers", HTMLElement);
 
-(document.querySelector("#year") as HTMLElement).innerText = new Date()
-  .getFullYear()
-  .toString();
+requireElement("#year", HTMLElement).innerText = new Date().getFullYear().toString();
 
 const renderer = new CityRenderer(ctx);
 let dpr = 1;
@@ -107,9 +102,10 @@ function placeMarkers(seed: number) {
 
   markerPositions = [anchor];
   positions.forEach((pos, i) => {
-    if (!pos) return;
+    const place = PLACES[i];
+    if (!pos || !place) return;
     markerPositions.push(pos);
-    const el = createPlaceMarker(PLACES[i], pos);
+    const el = createPlaceMarker(place, pos);
     if (!isMobile) el.addEventListener("mousedown", onMarkerMouseDown);
     markersEl.appendChild(el);
   });
@@ -153,9 +149,7 @@ function frame(now: number) {
   updateFlight(now);
 
   const cameraMoved =
-    camera.x !== lastCamera.x ||
-    camera.y !== lastCamera.y ||
-    camera.zoom !== lastCamera.zoom;
+    camera.x !== lastCamera.x || camera.y !== lastCamera.y || camera.zoom !== lastCamera.zoom;
   if (cameraMoved) {
     Object.assign(lastCamera, camera);
     updateMarkerPositions(markersEl);
@@ -188,7 +182,7 @@ function frame(now: number) {
  * the profile card).
  */
 function revealFocusedMarker(e: FocusEvent) {
-  const marker = (e.target as HTMLElement).closest<HTMLElement>(".marker:not(.main)");
+  const marker = closestFrom(e.target, ".marker:not(.main)");
   if (!marker) return;
   const rect = marker.getBoundingClientRect();
   const margin = 40;

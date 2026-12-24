@@ -57,10 +57,7 @@ export function panTo(x: number, y: number) {
  * Starts an eased camera move that frames all given world points. With
  * instant, the camera jumps there (for reduced motion).
  */
-export function flyToFit(
-  points: Array<{ x: number; y: number }>,
-  instant = false,
-) {
+export function flyToFit(points: Array<{ x: number; y: number }>, instant = false) {
   if (!points.length) return;
   let minX = Infinity;
   let maxX = -Infinity;

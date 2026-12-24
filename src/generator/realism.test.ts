@@ -1,6 +1,7 @@
-import { describe, expect, test } from "bun:test";
-import { labelVisible, scaleBarMetres } from "../render/draw";
-import { boatPosition, generateCity, stepCity, trainCars, type City } from "./city";
+import { describe, expect, test } from "vite-plus/test";
+import { labelVisible, scaleBarMetres } from "../render/labels";
+import { generateCity, type City } from "./city";
+import { boatPosition, stepCity, trainCars } from "./motion";
 import { CFG } from "./config";
 import { RAIL_HALF } from "./landmarks";
 import { distToSegment } from "./spatial";
@@ -19,8 +20,17 @@ const all = [...desktop, ...mobile];
 const desktopCities = desktop.map(([, c]) => c);
 
 /** District around a point: that of the nearest building (the salt is internal). */
+/** Share of cars on the road at a time of day (on a fixed date). */
+function shareAt(h: number, m = 0): number {
+  return trafficShare(new Date(2026, 11, 23, h, m));
+}
+
+function avg(list: number[]): number {
+  return list.reduce((a, b) => a + b, 0) / list.length;
+}
+
 function districtOf(city: City, x: number, y: number) {
-  let best = city.buildings[0];
+  let best = city.buildings[0]!;
   let bestD = Infinity;
   for (const b of city.buildings) {
     const d = Math.hypot(b.x - x, b.y - y);
@@ -88,7 +98,7 @@ describe("#117 water", () => {
       expect(city.river.edgeDistance(is.x, is.y)).toBeLessThan(0);
       // Water on both sides: the island is narrower than the river there.
       const i = city.river.points.findIndex((p) => p.x === is.x && p.y === is.y);
-      expect(is.ry * 2).toBeLessThan(city.river.widths[i] - 20);
+      expect(is.ry * 2).toBeLessThan(city.river.widths[i]! - 20);
     }
     expect(islands).toBeGreaterThan(4);
   });
@@ -109,7 +119,7 @@ describe("#117 water", () => {
     const { river } = city;
     river.quay.forEach((q, i) => {
       if (!q) return;
-      const p = river.points[i];
+      const p = river.points[i]!;
       expect(city.urbanity(p.x, p.y)).toBeGreaterThan(0.45);
     });
   });
@@ -140,14 +150,14 @@ describe("#118 building shapes", () => {
   });
 
   test("taller buildings cast longer shadows", () => {
-    const b = desktopCities[0].buildings;
+    const b = desktopCities[0]!.buildings;
     const h = (k: string) => b.find((x) => x.kind === k)!.height;
     expect(h("hall")).toBeGreaterThan(h("house"));
     expect(h("court")).toBeGreaterThan(h("plain"));
   });
 
   test("courtyards and gardens are open, not roof", () => {
-    const city = desktopCities[0];
+    const city = desktopCities[0]!;
     const court = city.buildings.find((b) => b.kind === "court")!;
     expect(court.isRoof(0, 0)).toBe(false);
     expect(court.isRoof(-court.w / 2 + 1, 0)).toBe(true);
@@ -172,8 +182,8 @@ describe("#119 landmarks", () => {
 
   test.each(all)("%s: the railway crosses the map and the river once", (_n, city) => {
     const pts = city.railway.points;
-    const first = pts[0];
-    const last = pts[pts.length - 1];
+    const first = pts[0]!;
+    const last = pts[pts.length - 1]!;
     const span = city.river.isVertical ? [first.x, last.x] : [first.y, last.y];
     expect(span[0]).toBeLessThan(0);
     expect(span[1]).toBeGreaterThan(city.river.isVertical ? city.width : city.height);
@@ -198,10 +208,14 @@ describe("#119 landmarks", () => {
   test.each(all)("%s: nothing is built on the tracks", (_n, city) => {
     const { index } = city.railway;
     for (const b of city.buildings) {
-      expect(index.someWithin(b.x, b.y, b.radius + RAIL_HALF, (q) => b.contains(q.x, q.y, RAIL_HALF))).toBe(false);
+      expect(
+        index.someWithin(b.x, b.y, b.radius + RAIL_HALF, (q) => b.contains(q.x, q.y, RAIL_HALF)),
+      ).toBe(false);
     }
     for (const p of city.parks) {
-      expect(index.someWithin(p.x, p.y, p.radius + RAIL_HALF, (q) => p.contains(q.x, q.y, RAIL_HALF))).toBe(false);
+      expect(
+        index.someWithin(p.x, p.y, p.radius + RAIL_HALF, (q) => p.contains(q.x, q.y, RAIL_HALF)),
+      ).toBe(false);
     }
   });
 
@@ -243,7 +257,8 @@ describe("#120 greenery", () => {
       expect(city.roadIndex.anyWithin(t.x, t.y, t.r + 3)).toBe(false);
       expect(city.river.isNear(t.x, t.y, t.r) && !city.river.onIsland(t.x, t.y)).toBe(false);
       for (const b of city.buildings) {
-        if (Math.hypot(b.x - t.x, b.y - t.y) < b.radius + t.r) expect(b.contains(t.x, t.y)).toBe(false);
+        if (Math.hypot(b.x - t.x, b.y - t.y) < b.radius + t.r)
+          expect(b.contains(t.x, t.y)).toBe(false);
       }
     }
   });
@@ -260,12 +275,18 @@ describe("#120 greenery", () => {
   });
 
   test.each(all)("%s: fields keep clear of streets, water and lots", (_n, city) => {
+    const bad: string[] = [];
     city.fields.forEach((f, i) => {
-      expect(f.overlapsRoad(city.roadIndex)).toBe(false);
-      expect(city.river.isNear(f.x, f.y, f.radius)).toBe(false);
-      for (const b of city.buildings) expect(f.overlaps(b, 2)).toBe(false);
-      for (let j = i + 1; j < city.fields.length; j++) expect(f.overlaps(city.fields[j], 3)).toBe(false);
+      if (f.overlapsRoad(city.roadIndex)) bad.push(`field ${i} on a road`);
+      if (city.river.isNear(f.x, f.y, f.radius)) bad.push(`field ${i} at the river`);
+      city.buildings.forEach((b, j) => {
+        if (f.overlaps(b, 2)) bad.push(`field ${i} on building ${j}`);
+      });
+      city.fields.forEach((other, j) => {
+        if (j > i && f.overlaps(other, 3)) bad.push(`fields ${i} and ${j} overlap`);
+      });
     });
+    expect(bad).toEqual([]);
   });
 });
 
@@ -280,25 +301,25 @@ describe("#121 traffic", () => {
       stepCity(c, 100);
       traffic.vehicles.slice(0, 50).forEach((v, k) => {
         // No jumps: a car covers at most its speed times the time step.
-        const p0 = prevPos[k];
+        const p0 = prevPos[k]!;
         const p1 = traffic.position(v);
         expect(Math.hypot(p1.x - p0.x, p1.y - p0.y)).toBeLessThanOrEqual(v.speed * 100 + 0.5);
         if (v.road !== prev[k]) {
-          const a = roads[prev[k]];
-          const b = roads[v.road];
+          const a = roads[prev[k]!]!;
+          const b = roads[v.road]!;
           const shared = [a.a, a.b].some((n) => n === b.a || n === b.b);
           expect(shared).toBe(true);
         }
         const p = traffic.position(v);
-        const road = roads[v.road];
+        const road = roads[v.road]!;
         const d = Math.min(
-          ...road.path.slice(1).map((q, i) => distToSegment(p.x, p.y, road.path[i], q)),
+          ...road.path.slice(1).map((q, i) => distToSegment(p.x, p.y, road.path[i]!, q)),
         );
         expect(d).toBeLessThan(0.5);
       });
     }
     // Cars actually went somewhere
-    const changed = traffic.vehicles.slice(0, 50).filter((v, k) => v.road !== before[k].road);
+    const changed = traffic.vehicles.slice(0, 50).filter((v, k) => v.road !== before[k]?.road);
     expect(changed.length).toBeGreaterThan(10);
   });
 
@@ -313,15 +334,14 @@ describe("#121 traffic", () => {
   });
 
   test("rush hours are busy, nights are quiet", () => {
-    const at = (h: number, m = 0) => trafficShare(new Date(2026, 11, 23, h, m));
-    expect(at(8)).toBe(1);
-    expect(at(17, 0)).toBe(1);
-    expect(at(3)).toBeLessThan(0.2);
-    expect(at(12)).toBeGreaterThan(at(3));
-    expect(at(12)).toBeLessThan(at(8));
+    expect(shareAt(8)).toBe(1);
+    expect(shareAt(17, 0)).toBe(1);
+    expect(shareAt(3)).toBeLessThan(0.2);
+    expect(shareAt(12)).toBeGreaterThan(shareAt(3));
+    expect(shareAt(12)).toBeLessThan(shareAt(8));
     for (let h = 0; h < 24; h++) {
-      expect(at(h, 30)).toBeGreaterThan(0);
-      expect(at(h, 30)).toBeLessThanOrEqual(1);
+      expect(shareAt(h, 30)).toBeGreaterThan(0);
+      expect(shareAt(h, 30)).toBeLessThanOrEqual(1);
     }
   });
 
@@ -331,7 +351,7 @@ describe("#121 traffic", () => {
     const n = c.traffic.active;
     const idle = c.traffic.vehicles.slice(n).map((v) => ({ ...v }));
     stepCity(c, 1000);
-    c.traffic.vehicles.slice(n).forEach((v, k) => expect(v).toEqual(idle[k]));
+    c.traffic.vehicles.slice(n).forEach((v, k) => expect(v).toEqual(idle[k]!));
   });
 });
 
@@ -365,8 +385,12 @@ describe("#122 map labels", () => {
   });
 
   test("names depend on the seed", () => {
-    const a = generateCity({ width: 2880, height: 1800, seed: 1 }).labels.map((l) => l.text).join();
-    const b = generateCity({ width: 2880, height: 1800, seed: 2 }).labels.map((l) => l.text).join();
+    const a = generateCity({ width: 2880, height: 1800, seed: 1 })
+      .labels.map((l) => l.text)
+      .join();
+    const b = generateCity({ width: 2880, height: 1800, seed: 2 })
+      .labels.map((l) => l.text)
+      .join();
     expect(a).not.toBe(b);
   });
 
@@ -408,7 +432,6 @@ describe("old town lanes", () => {
         }
       }
     }
-    const avg = (l: number[]) => l.reduce((a, b) => a + b, 0) / l.length;
     expect(avg(off.oldtown)).toBeGreaterThan(avg(off.other));
   });
 });

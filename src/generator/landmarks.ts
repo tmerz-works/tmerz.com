@@ -36,12 +36,7 @@ export const RAIL_HALF = 5;
  * A railway line across the whole map, roughly at right angles to the river
  * so it crosses it once on a bridge, off-centre so it runs past the card.
  */
-export function buildRailway(
-  width: number,
-  height: number,
-  river: River,
-  rng: Rng,
-): Railway {
+export function buildRailway(width: number, height: number, river: River, rng: Rng): Railway {
   const horizontal = river.isVertical;
   const span = horizontal ? width : height;
   const across = horizontal ? height : width;
@@ -141,7 +136,8 @@ export function placePlaza(
   const a = (rng() < 0.5 ? 0 : Math.PI / 2) + (rng() - 0.5) * 0.3;
   const c = Math.cos(a);
   const s = Math.sin(a);
-  const at = (along: number) => ({ x: best!.x + c * along, y: best!.y + s * along });
+  const centre = best;
+  const at = (along: number) => ({ x: centre.x + c * along, y: centre.y + s * along });
   const nave = at(2);
   const transept = at(6);
   const tower = at(-15);
@@ -187,20 +183,28 @@ export function placeHarbor(
   const W = 46;
   for (let k = 0; k < n; k += 2) {
     const i = (start + k) % n;
-    const p = river.points[i];
+    // points, normals and widths run in step along the river.
+    const p = river.points[i]!;
+    const normal = river.normals[i]!;
+    const riverWidth = river.widths[i]!;
     if (p.x < 60 || p.y < 60 || p.x > width - 60 || p.y > height - 60) continue;
-    if (river.island && Math.hypot(p.x - river.island.x, p.y - river.island.y) < river.island.rx + 80) continue;
+    if (
+      river.island &&
+      Math.hypot(p.x - river.island.x, p.y - river.island.y) < river.island.rx + 80
+    )
+      continue;
     for (const side of [1, -1] as const) {
-      const nx = river.normals[i].x * side;
-      const ny = river.normals[i].y * side;
-      const bank = river.widths[i] / 2 - 2;
+      const nx = normal.x * side;
+      const ny = normal.y * side;
+      const bank = riverWidth / 2 - 2;
       const cx = p.x + nx * (bank + L / 2);
       const cy = p.y + ny * (bank + L / 2);
       if (districtAt(cx, cy, salt) !== "industrial") continue;
       const angle = Math.atan2(ny, nx);
       const basin = new Area(cx, cy, L, W, angle);
       if (basin.overlapsRoad(roads, 10)) continue;
-      if (railway.index.someWithin(cx, cy, basin.radius + 20, (q) => basin.contains(q.x, q.y, 14))) continue;
+      if (railway.index.someWithin(cx, cy, basin.radius + 20, (q) => basin.contains(q.x, q.y, 14)))
+        continue;
       if (plaza && Math.hypot(cx - plaza.x, cy - plaza.y) < plaza.r + basin.radius + 30) continue;
       // The far end must stay clear of the water (no cut through a meander).
       if (river.isNear(cx + nx * (L / 2), cy + ny * (L / 2), 12)) continue;
@@ -285,7 +289,12 @@ export function placeStadium(
       if (area.overlapsRoad(roads, 6)) continue;
       if (river.isNear(c.x, c.y, area.radius + 6)) continue;
       if (railway.index.anyWithin(c.x, c.y, area.radius + 12)) continue;
-      if (harbor && Math.hypot(c.x - harbor.basin.x, c.y - harbor.basin.y) < area.radius + harbor.basin.radius + 10) continue;
+      if (
+        harbor &&
+        Math.hypot(c.x - harbor.basin.x, c.y - harbor.basin.y) <
+          area.radius + harbor.basin.radius + 10
+      )
+        continue;
       if (plaza && Math.hypot(c.x - plaza.x, c.y - plaza.y) < area.radius + plaza.r + 60) continue;
       return { x: c.x, y: c.y, rx, ry, a, area };
     }

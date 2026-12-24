@@ -22,24 +22,25 @@ export async function initAnalytics(): Promise<void> {
   });
 }
 
+function startAnalytics(): void {
+  initAnalytics().catch((err: unknown) => console.debug("Analytics failed to load", err));
+}
+
+function startWhenIdle(): void {
+  if ("requestIdleCallback" in window) {
+    window.requestIdleCallback(startAnalytics, { timeout: 3000 });
+  } else {
+    setTimeout(startAnalytics, 1);
+  }
+}
+
 /**
  * Starts analytics once the page has loaded and the browser is idle.
  */
 export function scheduleAnalytics(): void {
-  const start = () => {
-    initAnalytics().catch((err) => console.debug("Analytics failed to load", err));
-  };
-  const whenIdle = () => {
-    if ("requestIdleCallback" in window) {
-      window.requestIdleCallback(start, { timeout: 3000 });
-    } else {
-      setTimeout(start, 1);
-    }
-  };
-
   if (document.readyState === "complete") {
-    whenIdle();
+    startWhenIdle();
   } else {
-    window.addEventListener("load", whenIdle, { once: true });
+    window.addEventListener("load", startWhenIdle, { once: true });
   }
 }

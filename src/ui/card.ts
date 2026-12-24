@@ -1,5 +1,6 @@
 import { getLanguage, t } from "../i18n";
 import { isMobile } from "./device";
+import { requireElement } from "./dom";
 
 export interface CardActions {
   onRecreate: () => void;
@@ -72,7 +73,7 @@ export function createMainCard(actions: CardActions): HTMLElement {
   main.querySelector("#btn-help")!.addEventListener("click", actions.onShowHelp);
   main.querySelector("#btn-lang")!.addEventListener("click", actions.onToggleLanguage);
 
-  const btnEdit = main.querySelector("#btn-edit-mode") as HTMLButtonElement;
+  const btnEdit = requireElement("#btn-edit-mode", HTMLButtonElement, main);
   if (!isMobile) {
     btnEdit.style.display = "inline-flex";
     btnEdit.addEventListener("click", (e) => {

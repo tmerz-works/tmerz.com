@@ -14,7 +14,11 @@ export function makeUrbanity(width: number, height: number, salt: number): Urban
   const cy = height / 2;
   return (x, y) => {
     const r = Math.hypot((x - cx) / (width / 2), (y - cy) / (height / 2));
-    const n = smoothNoise(x / (CFG.gridSize * 3) + 11, y / (CFG.gridSize * 3) + 7, salt ^ 0x27d4eb2d);
+    const n = smoothNoise(
+      x / (CFG.gridSize * 3) + 11,
+      y / (CFG.gridSize * 3) + 7,
+      salt ^ 0x27d4eb2d,
+    );
     return clamp(1.45 - r * 1.15 + (n - 0.5) * 0.5, 0, 1);
   };
 }

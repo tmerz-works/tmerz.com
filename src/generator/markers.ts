@@ -24,9 +24,7 @@ export interface MarkerPlacementOptions {
  * Picks marker positions near roads in the initial viewport. Returns one
  * entry per marker; null when no valid spot was found in time.
  */
-export function placeMarkerPositions(
-  opts: MarkerPlacementOptions,
-): Array<Point | null> {
+export function placeMarkerPositions(opts: MarkerPlacementOptions): Array<Point | null> {
   const { roads, viewport, padding, minDistance, rng } = opts;
   const maxAttempts = opts.maxAttempts ?? 120;
   const placed: Point[] = [...opts.anchors];
@@ -38,10 +36,11 @@ export function placeMarkerPositions(
 
     for (let attempt = 0; attempt < maxAttempts && !found; attempt++) {
       const r = roads[Math.floor(rng() * roads.length)];
-      if (!r || !r.path.length) continue;
+      if (!r?.path.length) continue;
 
       const p = r.path[Math.floor(rng() * r.path.length)];
       if (
+        !p ||
         p.x < viewport.minX - roadMargin ||
         p.x > viewport.maxX + roadMargin ||
         p.y < viewport.minY - roadMargin ||

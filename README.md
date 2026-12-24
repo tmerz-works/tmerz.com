@@ -13,6 +13,7 @@ The Develop Branch Preview: [https://tmerz-works.github.io/tmerz.com/](https://t
 ## ✨ Features
 
 ### Interactive Map
+
 - **Procedural Generation**: Each page load generates a unique town with streets, buildings, parks, fields, a river and a railway
 - **Districts**: Old town (crooked lanes, courtyard blocks), residential areas (houses with gardens) and industry (straight streets, saw-tooth halls); buildings cast shadows
 - **Town Layout**: A market square with a church in the old town, a ring road around it, and a town that thins out into fields
@@ -25,21 +26,25 @@ The Develop Branch Preview: [https://tmerz-works.github.io/tmerz.com/](https://t
 - **Responsive Design**: Optimized for desktop, tablet, and mobile devices
 
 ### Languages
+
 - English and German; without a choice the browser's language decides
 - Switch with `S` or the button in the card; the choice is stored
 
 ### Accessibility
+
 - All links are also available as a plain list ("Show all links as a list" or `L`)
 - Full keyboard use: arrow keys, `+`/`-`, Tab through the markers, `?` for help
 - `prefers-reduced-motion` stops all animation; the canvas then only redraws on change
 
 ### Map Generation
+
 - Organic road networks with major and minor streets and a ring road
 - Meandering river of varying width that influences road placement
 - Buildings, parks, fields and trees that keep clear of streets, water and landmarks
 - Smart marker placement that avoids UI elements
 
 ### User Interface
+
 - **Dark/Light Mode**: Toggle between themes with smooth transitions
 - **Edit Mode** (Desktop only): Drag and reposition social link markers
 - **Keyboard Shortcuts**:
@@ -64,15 +69,15 @@ The Develop Branch Preview: [https://tmerz-works.github.io/tmerz.com/](https://t
 
 ## 🛠️ Technology
 
-- **Vite** - For fast development and optimized builds
-- **TypeScript** - For type-safe development
-- **Bun** - Fast JavaScript runtime and package manager
+- **Vite+** - One toolchain (`vp`): Vite for dev and build, Vitest, Oxlint, Oxfmt and the type check
+- **TypeScript** - Strict mode, including checked array access (`noUncheckedIndexedAccess`)
+- **Bun** - Package manager
 - **Canvas API** - For rendering the procedural map
 - **localStorage** - Persists an explicit theme choice
 - **CSS Custom Properties** - For theme switching and responsive design
-- **bun test** - Tests for the map generator (seeded, reproducible)
+- **Vitest** (`vp test`) - Tests for the map generator (seeded, reproducible)
 - **Lighthouse CI** - Score checks on every pull request
-- **GitHub Actions** - Automated CI (typecheck, tests, build, Lighthouse) and CD (GitHub Pages)
+- **GitHub Actions** - Automated CI (format, lint and type check, tests, build, Lighthouse) and CD (GitHub Pages)
 
 ## 🎯 Map Generation Algorithm
 
@@ -107,7 +112,8 @@ the record; no other code changes.
 
 ### Prerequisites
 
-- [Bun](https://bun.sh/) installed on your machine.
+- [Bun](https://bun.sh/) for installing packages
+- [Node.js](https://nodejs.org/) 22.18+ or 24.11+ (`.node-version` says 24); `vp` runs on Node
 
 ### Installation
 
@@ -126,11 +132,14 @@ bun run dev
 ### Build
 
 ```bash
-# Typecheck the code
-bun run typecheck
+# Format, lint and type check (vite.config.ts: fmt, lint)
+bun run check
+
+# Format and apply lint fixes
+bun run fix
 
 # Run the tests
-bun test
+bun run test
 
 # Build for production
 bun run build

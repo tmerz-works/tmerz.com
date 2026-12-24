@@ -63,18 +63,14 @@ export function positionMarker(el: HTMLElement) {
 }
 
 export function updateMarkerPositions(container: HTMLElement) {
-  container
-    .querySelectorAll<HTMLElement>(".marker:not(.main)")
-    .forEach(positionMarker);
+  container.querySelectorAll<HTMLElement>(".marker:not(.main)").forEach(positionMarker);
 }
 
 // ---- Areas covered by UI, where markers must not be placed ----
 
 function getPinSize() {
   return (
-    parseInt(
-      getComputedStyle(document.documentElement).getPropertyValue("--pin-size").trim(),
-    ) || 68
+    parseInt(getComputedStyle(document.documentElement).getPropertyValue("--pin-size").trim()) || 68
   );
 }
 
@@ -99,13 +95,12 @@ export function getMainCardBounds(mapWidth: number, mapHeight: number) {
   if (!cardEl) return { centerX, centerY, radius: 340 };
 
   const rect = cardEl.getBoundingClientRect();
-  const pinEl = document.querySelector(".main .pin") as HTMLElement | null;
+  const pinEl = document.querySelector<HTMLElement>(".main .pin");
   const pinHeight = pinEl ? pinEl.offsetHeight : 60;
   const padding = 40;
   const halfW = rect.width / 2;
   const halfH = rect.height / 2;
-  const radius =
-    Math.max(Math.sqrt(halfW * halfW + halfH * halfH), halfH + pinHeight) + padding;
+  const radius = Math.max(Math.sqrt(halfW * halfW + halfH * halfH), halfH + pinHeight) + padding;
 
   return { centerX, centerY, radius };
 }

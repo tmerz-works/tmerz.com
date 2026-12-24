@@ -6,12 +6,54 @@ import type { Rng } from "./rng";
  * Every name is used at most once per map.
  */
 const STEMS = [
-  "Linden", "Eichen", "Mühlen", "Brunnen", "Rosen", "Kirch", "Burg", "Sonnen",
-  "Wald", "Berg", "Garten", "Fischer", "Weber", "Schmiede", "Kastanien", "Ahorn",
-  "Birken", "Markt", "Brücken", "Tannen", "Schiller", "Goethe", "Uhland", "Mörike",
-  "Kepler", "Bahnhof", "Hafen", "Schloss", "Kloster", "Weiden", "Erlen", "Hirsch",
-  "Falken", "Lerchen", "Amsel", "Wiesen", "Feld", "Quellen", "Stein", "Hammer",
-  "Kronen", "Adler", "Salz", "Wein", "Ulmen", "Pappel", "Holunder", "Hopfen",
+  "Linden",
+  "Eichen",
+  "Mühlen",
+  "Brunnen",
+  "Rosen",
+  "Kirch",
+  "Burg",
+  "Sonnen",
+  "Wald",
+  "Berg",
+  "Garten",
+  "Fischer",
+  "Weber",
+  "Schmiede",
+  "Kastanien",
+  "Ahorn",
+  "Birken",
+  "Markt",
+  "Brücken",
+  "Tannen",
+  "Schiller",
+  "Goethe",
+  "Uhland",
+  "Mörike",
+  "Kepler",
+  "Bahnhof",
+  "Hafen",
+  "Schloss",
+  "Kloster",
+  "Weiden",
+  "Erlen",
+  "Hirsch",
+  "Falken",
+  "Lerchen",
+  "Amsel",
+  "Wiesen",
+  "Feld",
+  "Quellen",
+  "Stein",
+  "Hammer",
+  "Kronen",
+  "Adler",
+  "Salz",
+  "Wein",
+  "Ulmen",
+  "Pappel",
+  "Holunder",
+  "Hopfen",
 ];
 
 const STREET_SUFFIX = ["straße", "straße", "straße", "weg", "allee"];
@@ -21,12 +63,17 @@ const RESIDENTIAL_SUFFIX = ["feld", "heim", "au", "hausen", "hof", "dorf"];
 const RIVERS = ["Ahre", "Lune", "Nette", "Selke", "Orla", "Ilse", "Wipper", "Ure", "Elsa", "Brenz"];
 
 export class Namer {
-  private used = new Set<string>();
+  private readonly used = new Set<string>();
 
-  constructor(private rng: Rng) {}
+  private readonly rng: Rng;
+
+  constructor(rng: Rng) {
+    this.rng = rng;
+  }
 
   private pick<T>(list: T[]): T {
-    return list[Math.floor(this.rng() * list.length)];
+    // Callers only pass the non-empty name lists above.
+    return list[Math.floor(this.rng() * list.length)]!;
   }
 
   private stem(): string {

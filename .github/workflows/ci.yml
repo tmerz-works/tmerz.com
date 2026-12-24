@@ -3,7 +3,7 @@ name: CI
 # Public repo: GitHub-hosted runners are free here, so this stays off
 # Blacksmith and keeps its free minutes for the private repos.
 
-# Pushes to develop/master are typechecked and built by deploy.yml, so this
+# Pushes to develop/master are checked and built by deploy.yml, so this
 # workflow only runs for pull requests (no duplicate build per push).
 on:
   pull_request:
@@ -24,6 +24,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Setup Node (runs vp)
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
         with:
@@ -40,11 +45,12 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
-      - name: Typecheck
-        run: bun run typecheck
+      # Format, lint and type check in one (vite.config.ts: fmt, lint).
+      - name: Check
+        run: bun run check
 
       - name: Test
-        run: bun test
+        run: bun run test
 
       - name: Build
         run: bun run build
@@ -55,6 +61,11 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+
+      - name: Setup Node (runs vp)
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
 
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
