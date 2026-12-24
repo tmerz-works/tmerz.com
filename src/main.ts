@@ -93,7 +93,8 @@ function placeMarkers(seed: number) {
       minY: (world.height - window.innerHeight) / 2,
       maxY: (world.height + window.innerHeight) / 2,
     },
-    padding: CFG.markerPadding,
+    // On phones every marker must be on screen; elsewhere one may peek in.
+    padding: window.innerWidth <= 600 ? -48 : CFG.markerPadding,
     minDistance: CFG.markerMinDistance,
     anchors: [anchor],
     isExcluded: makeExclusionTest(world.width, world.height),
