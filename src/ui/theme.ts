@@ -5,6 +5,8 @@
  * index.html applies the same rule in an inline script to avoid a flash.
  */
 
+import { t } from "../i18n";
+
 const CHOICE_KEY = "theme-choice";
 /** Older versions saved the mode on every visit, not only on a choice. */
 const LEGACY_KEY = "theme-mode";
@@ -67,5 +69,5 @@ export function toggleMode() {
 /** The toggle shows the mode it will switch to. */
 export function updateToggleLabel() {
   const label = document.getElementById("mode-toggle-text");
-  if (label) label.textContent = dark ? "Light Mode" : "Dark Mode";
+  if (label) label.textContent = t(dark ? "card.toLight" : "card.toDark");
 }

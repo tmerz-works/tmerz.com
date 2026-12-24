@@ -40,6 +40,20 @@
                     document.documentElement.classList.add("light-mode");
                 }
             } catch (e) {}
+            // Same rule as src/i18n/index.ts: a stored choice, else the
+            // browser's first German or English language, else English.
+            try {
+                var l = localStorage.getItem("lang-choice");
+                if (l !== "de" && l !== "en") {
+                    l = "en";
+                    var langs = navigator.languages || [navigator.language];
+                    for (var i = 0; i < langs.length; i++) {
+                        var b = String(langs[i]).toLowerCase().split("-")[0];
+                        if (b === "de" || b === "en") { l = b; break; }
+                    }
+                }
+                document.documentElement.lang = l;
+            } catch (e) {}
         </script>
     </head>
     <body>
@@ -145,26 +159,27 @@
                 role="group"
                 aria-labelledby="legend-title"
             >
-                <div class="legend-title" id="legend-title">Legend</div>
+                <div class="legend-title" id="legend-title" data-i18n="legend.title">Legend</div>
                 <div class="legend-grid">
                     <div class="legend-item">
-                        <span class="swatch street"></span><span>Street</span>
+                        <span class="swatch street"></span><span data-i18n="legend.street">Street</span>
                     </div>
                     <div class="legend-item">
                         <span class="swatch building"></span
-                        ><span>Building</span>
+                        ><span data-i18n="legend.building">Building</span>
                     </div>
                     <div class="legend-item">
-                        <span class="swatch park"></span><span>Park</span>
+                        <span class="swatch park"></span><span data-i18n="legend.park">Park</span>
                     </div>
                     <div class="legend-item">
-                        <span class="swatch river"></span><span>River</span>
+                        <span class="swatch river"></span><span data-i18n="legend.river">River</span>
                     </div>
                 </div>
             </div>
 
             <div class="copyright glass-panel">
-                © <span id="year">2026</span> Tobias Merz. All rights reserved.
+                © <span id="year">2026</span>
+                <span data-i18n="footer.rights">Tobias Merz. All rights reserved.</span>
             </div>
         </div>
 

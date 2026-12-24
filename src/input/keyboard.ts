@@ -7,6 +7,7 @@ export interface KeyActions {
   toggleEdit: () => void;
   showList: () => void;
   showHelp: () => void;
+  toggleLanguage: () => void;
 }
 
 const PAN_STEP = 80;
@@ -63,6 +64,9 @@ export function attachKeyboard(actions: KeyActions) {
             break;
           case "l":
             actions.showList();
+            break;
+          case "s":
+            actions.toggleLanguage();
             break;
           default:
             handled = false;

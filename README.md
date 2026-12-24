@@ -21,6 +21,10 @@ The Develop Branch Preview: [https://tmerz-works.github.io/tmerz.com/](https://t
 - **Movable Markers**: Desktop users can enable edit mode to reposition social link markers
 - **Responsive Design**: Optimized for desktop, tablet, and mobile devices
 
+### Languages
+- English and German; without a choice the browser's language decides
+- Switch with `S` or the button in the card; the choice is stored
+
 ### Accessibility
 - All links are also available as a plain list ("Show all links as a list" or `L`)
 - Full keyboard use: arrow keys, `+`/`-`, Tab through the markers, `?` for help
@@ -42,6 +46,7 @@ The Develop Branch Preview: [https://tmerz-works.github.io/tmerz.com/](https://t
   - `L` - Show all links as a list
   - `R` - Regenerate the map
   - `M` - Toggle dark/light mode (stored as your choice)
+  - `S` - Switch language (Deutsch / English)
   - `E` - Toggle marker edit mode (desktop only)
   - `?` - Show the shortcut help
 - **Visual Feedback**: Drag handles, tooltips, and hover effects
@@ -84,7 +89,15 @@ All randomness comes from one seed (`src/generator/rng.ts`), so a seed always pr
 - `src/render/` - canvas drawing, with a cached layer for the still parts
 - `src/input/` - camera, mouse/touch, keyboard
 - `src/ui/` - card, markers, dialogs, theme, reduced motion
-- `src/content/` - links and icons
+- `src/content/` - places on the map (`places.ts`) and icons
+- `src/i18n/` - texts in English and German, language detection
+
+### Adding a Place
+
+Add one record to `PLACES` in `src/content/places.ts`: an `id`, a `kind`
+(`social`, `project`, `station` or `post`), a `title` (one string or
+`{ en, de }`) and a `url`. The marker, the link list and the icon follow from
+the record; no other code changes.
 
 ## 🚀 Getting Started
 

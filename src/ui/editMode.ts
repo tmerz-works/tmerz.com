@@ -1,4 +1,5 @@
 /** Desktop-only mode for dragging link markers around. */
+import { t } from "../i18n";
 import { camera } from "../input/camera";
 import { isDarkMode } from "./theme";
 import { isMobile } from "./device";
@@ -23,7 +24,7 @@ export function toggleEditMode(container: HTMLElement) {
 export function syncEditMode(container: HTMLElement) {
   const label = document.getElementById("edit-mode-text");
   const btn = document.getElementById("btn-edit-mode") as HTMLButtonElement | null;
-  if (label) label.textContent = editing ? "Done Editing" : "Edit Markers";
+  if (label) label.textContent = t(editing ? "card.editDone" : "card.edit");
   if (btn) {
     btn.setAttribute("aria-pressed", String(editing));
     if (editing) {
