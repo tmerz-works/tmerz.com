@@ -78,6 +78,8 @@ function getLegendBounds() {
   const legendEl = document.querySelector(".legend");
   if (!legendEl) return null;
   const rect = legendEl.getBoundingClientRect();
+  // Hidden on phones: nothing to keep clear of.
+  if (rect.width === 0) return null;
   const padding = 10;
   return {
     left: rect.left - padding,
@@ -87,22 +89,29 @@ function getLegendBounds() {
   };
 }
 
-/** Bounding circle around the centred profile card and its pin. */
+/**
+ * The centred profile card in world space, as a rectangle grown by the
+ * size of a marker: markers hang above their point, so the rectangle
+ * reaches further down than up.
+ */
 export function getMainCardBounds(mapWidth: number, mapHeight: number) {
   const centerX = mapWidth / 2;
   const centerY = mapHeight / 2;
   const cardEl = document.querySelector(".card");
-  if (!cardEl) return { centerX, centerY, radius: 340 };
+  const rect = cardEl?.getBoundingClientRect();
+  const halfW = rect ? rect.width / 2 : 300;
+  const halfH = rect ? rect.height / 2 : 250;
+  const pin = getPinSize();
+  const gap = Math.max(16, pin / 2);
 
-  const rect = cardEl.getBoundingClientRect();
-  const pinEl = document.querySelector<HTMLElement>(".main .pin");
-  const pinHeight = pinEl ? pinEl.offsetHeight : 60;
-  const padding = 40;
-  const halfW = rect.width / 2;
-  const halfH = rect.height / 2;
-  const radius = Math.max(Math.sqrt(halfW * halfW + halfH * halfH), halfH + pinHeight) + padding;
-
-  return { centerX, centerY, radius };
+  return {
+    centerX,
+    centerY,
+    left: centerX - halfW - pin / 2 - gap,
+    right: centerX + halfW + pin / 2 + gap,
+    top: centerY - halfH - gap,
+    bottom: centerY + halfH + pin + gap,
+  };
 }
 
 /**
@@ -118,7 +127,7 @@ export function makeExclusionTest(mapWidth: number, mapHeight: number) {
   const offsetY = (mapHeight - window.innerHeight) / 2;
 
   return (x: number, y: number) => {
-    if (dist(x, y, main.centerX, main.centerY) < main.radius) return true;
+    if (x > main.left && x < main.right && y > main.top && y < main.bottom) return true;
     if (!legend) return false;
     const cx = Math.max(legend.left + offsetX, Math.min(x, legend.right + offsetX));
     const cy = Math.max(legend.top + offsetY, Math.min(y, legend.bottom + offsetY));

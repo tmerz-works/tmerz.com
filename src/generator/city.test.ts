@@ -132,7 +132,8 @@ describe("marker placement", () => {
       const all = [anchor, ...placed];
       for (const [i, p] of all.entries()) {
         for (const q of all.slice(i + 1)) {
-          expect(dist(p.x, p.y, q.x, q.y)).toBeGreaterThanOrEqual(CFG.markerMinDistance);
+          // A crowded marker may shrink the distance (DISTANCE_STEPS).
+          expect(dist(p.x, p.y, q.x, q.y)).toBeGreaterThanOrEqual(CFG.markerMinDistance * 0.35);
         }
       }
       for (const p of placed) {
@@ -141,6 +142,39 @@ describe("marker placement", () => {
         expect(p.x).toBeLessThanOrEqual(viewport.maxX + CFG.markerPadding);
         expect(p.y).toBeGreaterThanOrEqual(viewport.minY - CFG.markerPadding);
         expect(p.y).toBeLessThanOrEqual(viewport.maxY + CFG.markerPadding);
+      }
+    });
+  }
+});
+
+describe("marker placement on a small phone", () => {
+  // 360 x 640 screen, the world twice as large, the compact card in the middle.
+  const city = generateCity({ width: 720, height: 1280, seed: 2026 });
+  const viewport = { minX: 180, maxX: 540, minY: 320, maxY: 960 };
+  const anchor = { x: 360, y: 640 };
+  const card = { minX: 170, maxX: 550, minY: 515, maxY: 790 };
+  const isExcluded = (x: number, y: number) =>
+    x > card.minX && x < card.maxX && y > card.minY && y < card.maxY;
+
+  for (const seed of SEEDS) {
+    test(`seed ${seed}: all four markers are on screen`, () => {
+      const positions = placeMarkerPositions({
+        roads: city.roads,
+        count: 4,
+        viewport,
+        padding: -48,
+        minDistance: CFG.markerMinDistance,
+        anchors: [anchor],
+        isExcluded,
+        rng: mulberry32(seed),
+      });
+
+      expect(positions.every((p) => p !== null)).toBe(true);
+      for (const p of positions) {
+        if (!p) continue;
+        expect(isExcluded(p.x, p.y)).toBe(false);
+        expect(p.x).toBeGreaterThanOrEqual(viewport.minX + 48);
+        expect(p.y).toBeLessThanOrEqual(viewport.maxY - 48);
       }
     });
   }

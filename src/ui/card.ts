@@ -43,7 +43,7 @@ function cardHtml(): string {
           </button>
         </div>
         <div class="footer-note">
-          ${t("card.tip")}
+          <span class="footer-tip">${t("card.tip")}</span>
           <div class="footer-links">
             <button class="text-link" id="btn-list" type="button" aria-keyshortcuts="L">${t("card.list")}</button>
             <span class="desktop-only">· <button class="text-link" id="btn-help" type="button" aria-keyshortcuts="Shift+/">${t("card.help")} <span class="kbd" aria-hidden="true">?</span></button></span>
